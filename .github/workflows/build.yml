@@ -1,0 +1,109 @@
+
+name: Build Flutter Android and Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+
+  # ==========================================
+  # ANDROID APK BUILD
+  # ==========================================
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ensure Android platform exists
+        shell: bash
+        run: |
+          if [ ! -f android/settings.gradle ] && [ ! -f android/settings.gradle.kts ]; then
+            flutter create --platforms=android .
+          fi
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  # ==========================================
+  # WINDOWS EXE BUILD
+  # ==========================================
+  windows:
+    name: Build Windows EXE
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ensure Windows platform exists
+        shell: pwsh
+        run: |
+          if (!(Test-Path "windows/CMakeLists.txt")) {
+            flutter create --platforms=windows .
+          }
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package Windows application
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem `
+            -Path "build/windows" `
+            -Filter "*.exe" `
+            -File `
+            -Recurse |
+            Where-Object { $_.Directory.Name -eq "Release" } |
+            Select-Object -First 1
+
+          if (-not $exe) {
+            throw "Windows executable was not found!"
+          }
+
+          $releaseDir = $exe.Directory.FullName
+
+          Compress-Archive `
+            -Path (Join-Path $releaseDir '*') `
+            -DestinationPath "flutter-windows-x64.zip" `
+            -Force
+
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: flutter-windows-x64.zip
+          if-no-files-found: error
