@@ -2,74 +2,219 @@
 
 **Still here. Still counting.**
 
-Stillliving is a quiet, local-first memento mori: a life calendar that leads with the days you have left, then gives you one small, humane action — mark today.
+Stillliving is a quiet, local-first memento mori: a life calendar that leads with the days you have left, then offers one small, humane action — mark today.
 
 Formerly **Count My Days**. The GitHub repository keeps its old name to preserve links; the app, package, and platform identities are now Stillliving.
 
 ![Stillliving Today screen](docs/screenshots/today-desktop-light.png)
 
-## What it does
+## Contents
 
-- **Days remaining, front and centre.** A 75-year horizon by default, editable from 1 to 150 years. A horizon, not a prediction.
-- **A life in weeks.** Every square is one week: lived weeks in ink, this week in ember, the weeks ahead still open. Weeks, years, and months views for exploring the calendar.
-- **Daily reflections.** A short note, one of five labelled moods, and an optional “this day counted” mark. Past days are editable from the week strip or the year view.
-- **Milestones.** Beginnings, endings, people, places, chapters, work, home. They appear on the calendar and in a quiet “coming up” card.
-- **Real reminders where the OS supports them.** A calm daily prompt, scheduled locally. Web gets an in-app nudge while a tab is open.
-- **Your data, portable.** Export a versioned JSON backup at any time; import with merge or replace after a strict validation pass.
-- **Android home-screen widget.** Days left, percentage lived, and a thin progress line, recomputed from your birthdate.
+- [Why Stillliving](#why-stillliving)
+- [Features](#features)
+- [Screens](#screens)
+- [Design](#design)
+- [Platform support](#platform-support)
+- [Getting started](#getting-started)
+- [How it works](#how-it-works)
+- [Your data](#your-data)
+- [Reminders](#reminders)
+- [Android home widget](#android-home-widget)
+- [Builds and CI](#builds-and-ci)
+- [Testing](#testing)
+- [Brand assets](#brand-assets)
+- [Project structure](#project-structure)
+- [Troubleshooting](#troubleshooting)
+- [Known limitations](#known-limitations)
+- [Version and identity](#version-and-identity)
+- [Contributing](#contributing)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
-Everything is offline. There are no accounts, analytics, ads, or cloud sync.
+## Why Stillliving
+
+Most productivity software asks you to do more. Stillliving starts from the opposite fact: the calendar is finite. It shows the count honestly, without urgency theatre, then gets out of the way.
+
+The rules behind the interface:
+
+- **Days remaining is the hero.** It is the first number on Today, set in Fraunces at display scale. Nothing competes with it.
+- **A horizon, not a prediction.** The default life expectancy is 75 years, editable from 1 to 150. The app never presents the end date as fate.
+- **One humane action.** Mark today, add a note, or leave it. There are no streaks, scores, guilt, or productivity jargon.
+- **Local first.** No account, no analytics, no ads, no cloud sync. Your data stays in a local database until you export it.
+- **Honest platform limits.** If a platform cannot deliver a reminder in the background, the app says so instead of pretending.
+
+## Features
+
+### Today
+
+- Date line, current week of the horizon, and percentage lived.
+- **Days remaining** at display scale, with days lived, horizon basis, and a thin lived/ahead progress bar.
+- A week strip with an ember ring for today, moss fill for counted days, and gold marks for notes and milestones.
+- A reflection card with a prompt, saved note, labelled mood, and counted state.
+- Age, weeks lived, and days to the next birthday, with a route into “Life in numbers.”
+- The next milestone, or a calm empty state.
+- A past-horizon state that states the fact and offers a direct action to raise the horizon.
+
+### Life calendar
+
+- **Weeks:** one square per week, 52 columns per year, decade labels in the gutter. Lived weeks in ink, the current week in ember, future weeks as hairlines, milestones as gold dots.
+- **Years:** a compact year-by-year view for stepping back.
+- **Months:** a closer view for seeing a single chapter.
+- Hover captions, tappable week sheets, reflection and milestone details, and a route into the surrounding year.
+- A screen-reader summary and year chips, because individual week cells are not usable touch targets on their own.
+
+### Reflections
+
+- A free-form note, one of five labelled moods: **Low, Tender, Steady, Good, Bright**.
+- An optional “this day counted” mark.
+- Past days are editable from the week strip, the month view, or the year view.
+- Saving an empty entry removes it; deleting a reflection always asks first.
+- No word limits, prompts, or streaks. One line is enough.
+
+### Milestones
+
+- Beginnings, endings, chapters, people, places, work, and home.
+- A timeline grouped into **Ahead** and **Behind**, with date blocks, relative-day copy, and kind chips.
+- Milestones appear on the life calendar and in Today's “Coming up” card.
+- Empty state: “No marks yet. The first can be today.”
+
+### Settings
+
+- Birthdate and horizon, with a live preview.
+- System, light, or dark appearance.
+- Week starts on Monday or Sunday.
+- Platform-aware reminder controls and a chosen time.
+- Backup export and import, record counts, and last-backup time.
+- Version, privacy statement, typeface licences, and a confirmed “Reset everything.”
+
+### Backup
+
+- Export a pretty-printed, versioned JSON file at any time.
+- Import with **merge** or **replace** after a strict validation pass.
+- A 10 MB cap, clear format errors, and no silent partial writes.
 
 ## Screens
 
-| Today | Life | Milestones |
+| Today, light | Today, dark | Life calendar |
 | --- | --- | --- |
-| ![Today](docs/screenshots/today-desktop-light.png) | ![Life calendar](docs/screenshots/life-desktop-light.png) | ![Milestones](docs/screenshots/milestones-desktop-light.png) |
+| ![Today light](docs/screenshots/today-desktop-light.png) | ![Today dark](docs/screenshots/today-desktop-dark.png) | ![Life calendar](docs/screenshots/life-desktop-light.png) |
+
+| Milestones | Settings | Phone |
+| --- | --- | --- |
+| ![Milestones](docs/screenshots/milestones-desktop-light.png) | ![Settings](docs/screenshots/settings-desktop-light.png) | ![Today on a phone](docs/screenshots/today-phone-light.png) |
+
+The screenshots use the seeded demo profile. `lib/main_demo.dart` is never included in a production build.
+
+## Design
+
+Stillliving should feel like a well-made book left open on a quiet table: warm paper, dark ink, one ember accent, and enough space for the number to land. The full system is documented in [docs/DESIGN.md](docs/DESIGN.md).
+
+### Palette
+
+The palette is a Flutter `ThemeExtension` (`StillPalette`), not a set of hard-coded widget colours.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| Paper | `#F6F0E5` | `#12100E` | App background |
+| Surface | `#FFFBF4` | `#1C1916` | Cards, sheets |
+| Ink | `#1C1A17` | `#F3ECDF` | Primary text |
+| Muted ink | `#6E675B` | `#A89E8D` | Secondary text, labels |
+| Hairline | `#E5DAC8` | `#302A22` | Borders, rules |
+| Ember | `#A94B2F` | `#E18962` | Primary action, today, focus |
+| Moss | `#5F6F57` | `#95A585` | Counted days |
+| Gold | `#B58B45` | `#D6B36C` | Milestone marks |
+
+Light ink on paper measures 15.31:1 and dark ink on paper 16.16:1. Gold is 2.75:1 on light paper and is restricted to decorative dots and rings; it is never used for small text. Moods are always labelled in words, so colour is never the only signal.
+
+### Type
+
+Both typefaces are bundled variable TTFs with their OFL licence files. Nothing is fetched at runtime.
+
+- **Fraunces** — display serif for hero numbers, headlines, pull quotes, and the wordmark.
+- **Instrument Sans** — UI grotesk for labels, forms, navigation, body copy, and buttons.
+
+### Layout
+
+- Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64.
+- Radii: 8–12 px for controls, 16 px for cards and dialogs, 20 px for the top of sheets.
+- Flat surfaces, hairline rules, no glassmorphism, no decorative gradients, no emoji.
+
+| Width | Layout |
+| --- | --- |
+| **< 640 px** | One column, bottom navigation, 20 px gutters |
+| **640–1019 px** | One column, bottom navigation, 32 px gutters |
+| **≥ 1020 px** | 232 px left rail, content pane, two-column Today |
+
+Content widths are 1120 px for Today, 900 px for Milestones, and 860 px for Settings. Cards fill their available width rather than shrink-wrapping.
+
+### Motion and accessibility
+
+Transitions are short fades and 8–12 px translations. Progress bars animate once on entry and never loop. Focus rings use the ember token, day cells expose full dates and state through semantics, icon-only controls carry tooltips, and layouts reflow at phone, tablet, and desktop widths. Text scaling is expected to wrap rather than clip.
 
 ## Platform support
 
-| Platform | App | Daily reminders | Home widget |
-| --- | --- | --- | --- |
-| Android 7.0+ (API 24) | Yes | Yes, inexact local notifications | Yes |
-| Windows 10/11 x64 | Yes | Yes, via a 30-day toast queue | No |
-| iOS | Yes | Yes, local notifications | No |
-| macOS | Yes | Yes, local notifications | No |
-| Linux x64 | Yes | While the app is running | No |
-| Web | Yes | In-app nudge only | No |
+| Platform | App | Daily reminders | Home widget | CI artifact |
+| --- | --- | --- | --- | --- |
+| Android 7.0+ (API 24) | Yes | Inexact local notifications | Yes, 4×2 cells | Debug-signed release APK |
+| Windows 10/11 x64 | Yes | 30-day toast queue | No | Portable x64 zip |
+| iOS | Yes | Local notifications | No | Unsigned app zip |
+| macOS | Yes | Local notifications | No | Unsigned app zip |
+| Linux x64 | Yes | While the app is running | No | Portable x64 tar.gz |
+| Web | Yes | In-app nudge only | No | Static web zip |
 
-Limitations are honest rather than hidden:
+Limitations are stated in the product as well as here:
 
-- **Web** keeps data in IndexedDB. Clearing browser storage deletes it, so export a backup. Reminders cannot fire when the tab is closed.
-- **Windows** schedules one-off toasts roughly 30 days ahead; the queue is renewed whenever the app opens.
+- **Web** keeps data in IndexedDB. Clearing browser storage deletes it, so export a backup. A reminder cannot fire when the tab is closed.
+- **Windows** schedules one-off toasts roughly 30 days ahead; the queue is renewed whenever the app opens or resumes.
 - **Linux** scheduled notifications depend on the app process staying alive.
-- **iOS/macOS** widgets are out of scope for this release.
-- Native artifacts from CI are compile verification, not signed store releases. Android release APKs are debug-signed.
+- **iOS and macOS widgets** are out of scope for this release.
+- **Native artifacts from CI are compile verification, not signed store releases.** Android release APKs use the debug signing key. The iOS app is unsigned. The macOS app is not notarized.
 
 ## Getting started
 
-Requirements:
+### Requirements
 
-- Flutter 3.50.2 (Dart 3.14.2)
-- Platform toolchain for the targets you want to build locally:
-  - Android: Android SDK + Java 17
-  - Windows: Visual Studio 2022 with “Desktop development with C++”
-  - iOS/macOS: Xcode on macOS
-  - Linux: the usual Flutter Linux desktop dependencies
+- **Flutter 3.50.2** stable (Dart 3.14.2 is bundled). The project does not use FVM.
+- A platform toolchain for the targets you want to build:
+  - **Android:** Android SDK with API 24+, Java 17, and the Gradle wrapper (9.5.0) downloaded on first build.
+  - **Windows:** Visual Studio 2022 with “Desktop development with C++.”
+  - **iOS/macOS:** Xcode and CocoaPods on macOS.
+  - **Linux:** `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, and `liblzma-dev`.
+- No backend, API keys, or environment variables are required.
+
+Check the local setup with `flutter doctor`, then:
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-The repository pins no machine-specific paths. CI uses the same commands.
+To choose a target explicitly:
 
-### Screenshot/demo mode
+```bash
+flutter run -d windows
+flutter run -d macos
+flutter run -d linux
+flutter run -d chrome
+flutter run -d <android-device-id>
+```
 
-`lib/main_demo.dart` seeds in-memory sample data and is never used by a production build:
+### Demo and screenshot mode
+
+`lib/main_demo.dart` seeds an in-memory profile with sample reflections and milestones. It never touches the real database and is never used by a production build.
 
 ```bash
 flutter run -d chrome --target lib/main_demo.dart
 ```
+
+For a local production web preview:
+
+```bash
+flutter build web --release
+python -m http.server 4173 --directory build/web
+```
+
+Then open `http://127.0.0.1:4173`.
 
 ### Useful commands
 
@@ -85,7 +230,11 @@ flutter build macos --release
 flutter build ios --release --no-codesign
 ```
 
-Brand assets are reproducible:
+`flutter build web` also works with `--no-wasm-dry-run` when you want a faster local check and do not need the WASM compatibility probe.
+
+### Brand assets
+
+All launcher icons and splash screens are generated from one source. Edit `tool/generate_brand_assets.ps1`, run it, then regenerate the platform outputs:
 
 ```powershell
 pwsh tool/generate_brand_assets.ps1
@@ -93,47 +242,293 @@ dart run flutter_launcher_icons
 dart run flutter_native_splash:create
 ```
 
+Do not hand-edit the generated PNGs in platform folders.
+
+## How it works
+
+The architecture is documented in full in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The short version:
+
+### Stack
+
+| Layer | Choice |
+| --- | --- |
+| UI | Flutter 3.50.2 / Dart 3.14.2, Material 3 via `material_ui` |
+| State | `flutter_riverpod` 3.5, hand-written `Notifier`s, no code generation |
+| Storage | `sembast` on native, `sembast_web` (IndexedDB) on web |
+| Dates | `intl` for formatting; UTC date-only arithmetic in `core/date` |
+| Reminders | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
+| Widget | `home_widget` plus a Kotlin `AppWidgetProvider` (Android only) |
+| Files | `file_picker` for backup export and import |
+| Fonts | Fraunces and Instrument Sans, bundled locally |
+
+There is no router, dependency-injection framework, or backend. Navigation is an `IndexedStack` inside `AppShell`, so each destination keeps its scroll position.
+
+### Layering
+
+```text
+core  <-  features  ->  data
+  ^          |           ^
+  |          v           |
+services  <-  state  ----
+```
+
+- `core` contains theme, date math, models, formatting, and shared widgets. It must not import `features`.
+- `features` contain onboarding, Today, Life, reflections, milestones, insights, and settings.
+- `state` owns the single `AppDataController` and derived providers.
+- `data` owns the repository contract, Sembast implementation, in-memory test repository, and backup codec.
+- `services` wrap platform capabilities behind interfaces with conditional imports for web.
+
+Platform code never leaks into the web bundle: `dart:io`, notification plugins, and `home_widget` are selected through conditional imports and no-op stubs.
+
+### State and persistence
+
+`AppDataController` is the single source of truth for persisted state. It holds an immutable `AppSnapshot` and exposes intent-level methods such as:
+
+- `completeOnboarding`
+- `updateSettings`
+- `saveReflection` / `deleteReflection`
+- `saveMilestone` / `deleteMilestone`
+- `replaceAll` / `applyImport`
+- `resetEverything`
+- `syncForResume`
+- `exportBackup` / `pickBackup`
+
+Every mutation keeps the previous snapshot, applies an optimistic update, persists through `AppRepository`, and restores the previous snapshot if persistence fails. On success it refreshes the Android widget and, when relevant, the reminder schedule.
+
+Derived providers keep widgets simple: `settingsProvider`, `reflectionsProvider`, `milestonesProvider`, `lifeStatsProvider`, `nextMilestoneProvider`, and `todayProvider`. `TodayController` schedules a one-shot timer for the next local midnight, and `AppShell` refreshes it when the app resumes, so a device left asleep overnight never shows stale counts.
+
+### Date math
+
+Calendar days are stored as UTC midnight (`DateTime.utc(year, month, day)`). Timestamps such as `createdAt`, `updatedAt`, and `exportedAt` are UTC instants. This separation keeps day counts stable across DST changes and timezone travel.
+
+`LifeMath.compute` is pure and returns:
+
+- total days on the horizon
+- days lived and remaining, clamped at birth and past the horizon
+- percentage lived
+- weeks lived and remaining
+- age in years, months, and days
+- days until the next birthday
+- horizon end date
+
+Calendar-year addition clamps 29 February to 28 February in non-leap years. The life grid's 52-column layout is deliberately approximate; every headline statistic comes from the exact date math.
+
+### Data model
+
+| Record | Fields |
+| --- | --- |
+| Settings | `birthdate`, `horizonYears` (1–150), `weekStart`, `themeMode`, `reminderEnabled`, `reminderMinutes`, `lastBackupAt` |
+| Reflection | `date` (`yyyy-MM-dd`, record key), `note`, `mood` (1–5), `counted`, `updatedAt` |
+| Milestone | `id`, `title`, `date`, `kind`, `note`, `createdAt`, `updatedAt` |
+| Backup | `app`, `schemaVersion`, `exportedAt`, `appVersion`, `settings`, `reflections`, `milestones` |
+
+## Your data
+
+### Where it lives
+
+- **Native apps:** a Sembast database named `stillliving.db` in the platform application-support directory.
+- **Web:** the same database shape in IndexedDB.
+- **Backups:** wherever you choose to save the JSON file. The app does not upload it anywhere.
+
+There is no telemetry, no analytics SDK, no account system, and no remote configuration. The app does not fetch fonts or content at runtime. Network access is whatever the platform itself performs for installation and updates.
+
+### Backup format
+
+Exports are plain, unencrypted JSON named `stillliving-backup-YYYY-MM-DD.json`. A minimal document looks like this:
+
+```json
+{
+  "app": "stillliving",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-10T02:45:01.557Z",
+  "appVersion": "2.0.0+1",
+  "settings": {
+    "birthdate": "1992-03-14",
+    "horizonYears": 75,
+    "weekStart": "monday",
+    "themeMode": "light",
+    "reminderEnabled": true,
+    "reminderMinutes": 1200,
+    "lastBackupAt": null
+  },
+  "reflections": [
+    {
+      "date": "2026-12-10",
+      "note": "A slow morning, then the long walk home.",
+      "mood": 4,
+      "counted": true,
+      "updatedAt": "2026-12-10T02:38:30.073Z"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m-hoxqwstzmo",
+      "title": "Japan, finally",
+      "date": "2027-01-25",
+      "kind": "place",
+      "note": "",
+      "createdAt": "2026-12-10T02:41:38.244Z",
+      "updatedAt": "2026-12-10T02:41:38.244Z"
+    }
+  ]
+}
+```
+
+Import validates the whole document before writing: app id, schema version, settings ranges, mood values, calendar dates, timestamps, record counts, and the 10 MB cap. Merge keeps the record with the newer `updatedAt`; replace swaps the complete snapshot. Import is applied through the same controller as every other mutation, so the UI, widget, and reminder schedule stay consistent.
+
+**The backup is not encrypted.** Store it somewhere you trust. Anyone with the file can read your birthdate, notes, and milestones.
+
+## Reminders
+
+Reminders are scheduled locally; there is no push server. The chosen time is stored as minutes after midnight, defaulting to 20:00.
+
+- **Android:** channel `daily_reflection`, name “Daily reflection,” default importance and priority, inexact scheduling to avoid the exact-alarm permission. Android 13+ asks for notification permission. Boot receivers restore the schedule after a restart.
+- **iOS and macOS:** local notifications with alert permission; badge and sound are not requested.
+- **Windows:** one-off toasts queued roughly 30 days ahead. The primary ID is 4100 and the daily queue uses 4200–4229. The queue is refreshed on startup and resume.
+- **Linux:** delivered while the process is alive.
+- **Web:** an in-app nudge only. There is no service-worker notification path.
+
+Notifications reschedule by stable ID, so changing the time replaces the old schedule instead of duplicating it. Tapping a reminder returns to Today.
+
+## Android home widget
+
+The widget is a 4×2 RemoteViews layout — 250 dp minimum width, 90 dp minimum height, 24-hour update period — showing days remaining, percentage lived, and a thin progress line.
+
+`AndroidHomeWidgetService` writes these values through `home_widget`:
+
+- `days_remaining`
+- `percent_lived`
+- `horizon_years`
+- `birthdate`
+- `widget_ready`
+
+`StilllivingWidgetProvider.kt` recomputes the count from the birthdate on every update with `java.util.Calendar`, so the daily launcher refresh stays accurate even if the app has not been opened. It avoids `java.time` because `minSdk` is 24. If recomputation fails, it falls back to the saved scalars. Tapping the widget opens `MainActivity`.
+
+## Builds and CI
+
+`.github/workflows/build.yml` pins Flutter **3.50.2**, Java **17** for Android, and runs on pushes to `main` and `feat/stillliving-makeover`, on pull requests, and on manual dispatch.
+
+- **Quality:** format check (`dart format --output=none --set-exit-if-changed lib test`), `flutter analyze --fatal-infos`, `flutter test`, and a release web build.
+- **Android APK:** release build, debug-signed, uploaded as `stillliving-android-apk`.
+- **Windows x64:** release build packaged as `stillliving-windows-x64.zip`.
+- **Linux x64:** release bundle packaged as `stillliving-linux-x64.tar.gz`.
+- **macOS:** release app packaged as `stillliving-macos.zip` (unsigned, not notarized).
+- **iOS:** release build with `--no-codesign`, packaged as `stillliving-ios-unsigned.zip`.
+- **Web:** uploaded as `stillliving-web`.
+
+Pull requests run the quality job only; native jobs are skipped to conserve CI minutes. Pushes and manual runs build the full matrix. There are no signing secrets, store credentials, publishing steps, or GitHub Pages deployment in the repository.
+
+## Testing
+
+```bash
+flutter test
+```
+
+The suite currently covers:
+
+- `test/life_math_test.dart` — leap years, 29 February, month ends, week starts, age, next birthday, past horizon, and horizon changes.
+- `test/backup_codec_test.dart` — encode, parse, validate, and merge round trips, including malformed documents.
+- `test/app_widget_test.dart` — onboarding and Today smoke tests with an in-memory repository.
+- `test/life_grid_test.dart` — full-horizon grid layout.
+- `test/support/fakes.dart` — no-op reminder and widget services.
+
+Tests never touch platform plugins or the real database. CI also treats analyzer infos as failures.
+
 ## Project structure
 
 ```text
 lib/
-  main.dart              production entrypoint
-  main_demo.dart         seeded demo/screenshot entrypoint
-  app/                   app widget, bootstrap, shell/navigation
-  core/                  theme, design tokens, date/life math, models, widgets
-  data/                  Sembast database, repositories, backups
-  features/              onboarding, today, life, milestones, reflections, settings
-  services/              reminders, Android widget bridge
+  main.dart                 production entrypoint
+  main_demo.dart            seeded demo for screenshots
+  app/                      app widget, bootstrap, responsive shell
+  core/
+    date/                   date-only helpers and LifeMath
+    format/                 Intl-based display formatting
+    models/                 Settings, Reflection, Milestone, AppSnapshot, Mood
+    theme/                  StillPalette extension and Material theme
+    widgets/                brand, layout, dialogs
+  data/                     Sembast database, repositories, backup codec
+  features/                 onboarding, today, life, reflections, milestones,
+                            insights, settings
+  services/                 reminders and Android widget bridge
 assets/
-  brand/                 icon/splash sources and generated marks
-  fonts/                 Fraunces, Instrument Sans, OFL licences
+  brand/                    icon and splash sources
+  fonts/                    Fraunces, Instrument Sans, OFL licences
 docs/
   ARCHITECTURE.md
   DESIGN.md
   screenshots/
-test/                    unit and widget tests
+test/                       unit and widget tests
+tool/
+  generate_brand_assets.ps1
 ```
 
-## Data and privacy
+## Troubleshooting
 
-- Native builds store data in a Sembast database under the application support directory (`stillliving.db`).
-- Web builds store the same database in IndexedDB.
-- Backups are plain, unencrypted JSON (`stillliving-backup-YYYY-MM-DD.json`). You are responsible for where you keep them.
-- Import validates the whole document before writing and caps files at 10 MB. Merge keeps the most recently updated record; replace swaps everything.
-- There is no telemetry. The only network traffic is whatever the platform itself performs; the app does not fetch fonts, content, or configuration at runtime.
+**`flutter pub get` fails.** Confirm Flutter 3.50.2 with `flutter --version`; older SDKs cannot resolve the pinned dependency set.
 
-## Builds and CI
+**Android build stops at Gradle validation.** Flutter 3.50 requires Gradle 9.3.1 or newer. The wrapper is pinned to 9.5.0 and AGP to 9.3.1; update both together rather than bypassing the check with `--android-skip-build-dependency-validation`.
 
-`.github/workflows/build.yml` runs:
+**Android release build uses a debug key.** That is intentional for CI verification. Add a real signing config before distributing.
 
-- **Quality:** format check, `flutter analyze --fatal-infos`, tests, and a web build.
-- **Builds:** Android APK, Windows x64, Linux x64, Web, macOS app, and unsigned iOS app.
-- Flutter is pinned to **3.50.2**; Java 17 is used for Android.
+**Web data disappeared.** Browser storage was cleared. IndexedDB is the only web store; export backups regularly.
 
-Artifacts are uploaded per run. No store signing, publishing, or GitHub Pages deployment is configured.
+**A reminder did not fire.** Check notification permission, battery optimisation, and whether the platform can deliver in the background. Windows needs the app opened within the last 30 days; Linux needs the process alive; web needs the tab open.
 
-## Status
+**The Android widget is stale.** Add the widget after the first launch has saved a birthdate, then let the launcher refresh. Opening the app also refreshes it.
 
-Version **2.0.0+1**. The app ID `io.github.khurramdevs.stillliving` is provisional and should be changed once before any store release if a domain is acquired.
+**`flutter doctor` reports missing desktop toolchains.** Install only the toolchain for the platform you intend to build. CI builds the others.
 
-No open-source licence file has been added to this repository yet. Bundled typefaces are licensed under the SIL Open Font License; their licence files live in `assets/fonts/`.
+## Known limitations
+
+- The app is English-only. There is no localization framework in this release.
+- There are no profiles, accounts, or cloud sync. One local life per device.
+- Backup files are unencrypted JSON.
+- iOS and macOS home-screen widgets are not implemented.
+- The Android widget is Android-only; no Wear OS, lock-screen, or Live Activity variants.
+- Windows and Linux packages are portable artifacts, not installers.
+- The app is not a medical, financial, or actuarial tool. The horizon is a framing device.
+
+Possible future work, not committed to this release:
+
+- Signed and notarized store builds.
+- Final application ID once a domain is owned.
+- iOS/macOS widgets.
+- Optional backup encryption.
+- Localization.
+
+## Version and identity
+
+| Item | Value |
+| --- | --- |
+| Version | **2.0.0+1** |
+| Product name | Stillliving |
+| Tagline | Still here. Still counting. |
+| Application ID | `io.github.khurramdevs.stillliving` |
+| Android `minSdk` | 24 |
+| Linux application ID | `io.github.khurramdevs.stillliving` |
+| Database | `stillliving.db` |
+
+The application ID is **provisional** and should be changed once, before any store release, if a domain is acquired.
+
+## Contributing
+
+- Work on a feature branch, never directly on `main`.
+- Run `dart format lib test`, `flutter analyze --fatal-infos`, and `flutter test` before opening a pull request.
+- Keep the layering rules: `core` must not import `features`; widgets must not write Sembast records; mutations belong in `AppDataController`.
+- Keep calendar days as UTC midnight; do not do date arithmetic with local `DateTime` or raw durations across months.
+- Preserve the optimistic-update/rollback pattern.
+- Read [docs/DESIGN.md](docs/DESIGN.md) before changing palette, typography, spacing, or screen composition.
+- Update this README and the relevant docs when commands, setup, APIs, or user-visible behaviour change.
+- Do not hand-edit generated platform icons or splash PNGs; update the generator and regenerate.
+
+## Acknowledgements
+
+- [Flutter](https://flutter.dev) and the Material team.
+- [Fraunces](https://fonts.google.com/specimen/Fraunces) by Undercase Type, and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) by Rodrigo Fuenzalida, both under the SIL Open Font License.
+- The Sembast, Riverpod, `flutter_local_notifications`, `home_widget`, `file_picker`, and `timezone` maintainers.
+- Everyone who keeps a quiet calendar.
+
+## License
+
+No open-source license file has been added to this repository yet. The source is publicly visible, but that does not grant reuse rights until a license is added. Bundled typefaces remain under the SIL Open Font License; their licence files live in `assets/fonts/`.
