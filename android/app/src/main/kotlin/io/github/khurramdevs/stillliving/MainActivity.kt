@@ -1,4 +1,4 @@
-package com.example.count_my_days
+package io.github.khurramdevs.stillliving
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = count_my_days
+PRODUCT_NAME = Stillliving
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.countMyDays
+PRODUCT_BUNDLE_IDENTIFIER = io.github.khurramdevs.stillliving
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2025 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Khurram. All rights reserved.

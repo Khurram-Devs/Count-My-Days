@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "count_my_days" "\0"
+            VALUE "CompanyName", "Khurram" "\0"
+            VALUE "FileDescription", "Stillliving" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "count_my_days" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2025 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "count_my_days.exe" "\0"
-            VALUE "ProductName", "count_my_days" "\0"
+            VALUE "InternalName", "stillliving" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Khurram. All rights reserved." "\0"
+            VALUE "OriginalFilename", "stillliving.exe" "\0"
+            VALUE "ProductName", "Stillliving" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

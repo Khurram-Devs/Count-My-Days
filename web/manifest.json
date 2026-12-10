@@ -1,12 +1,11 @@
 {
-    "name": "count_my_days",
-    "short_name": "count_my_days",
+    "name": "Stillliving",
+    "short_name": "Stillliving",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F6F0E5",
+    "theme_color": "#A94B2F",
+    "description": "A quiet memento mori: your life in weeks, days remaining, and a place to mark the days that count.",
     "prefer_related_applications": false,
     "icons": [
         {

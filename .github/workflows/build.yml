@@ -1,28 +1,67 @@
-
-name: Build Flutter Android and Windows
+name: Build Stillliving
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+      - feat/stillliving-makeover
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+
 jobs:
-
-  # ==========================================
-  # ANDROID APK BUILD
-  # ==========================================
-
-  android:
-    name: Build Android APK
+  quality:
+    name: Format, analyze, test, web
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout project
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Build web
+        run: flutter build web --release
+
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: stillliving-web
+          path: build/web
+          if-no-files-found: error
+
+  android:
+    name: Android APK
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -33,18 +72,9 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
           cache: true
-
-      - name: Verify Java
-        run: java -version
-
-      - name: Ensure Android platform exists
-        shell: bash
-        run: |
-          if [ ! -f android/settings.gradle ] && [ ! -f android/settings.gradle.kts ]; then
-            flutter create --platforms=android .
-          fi
 
       - name: Get dependencies
         run: flutter pub get
@@ -55,33 +85,24 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
+          name: stillliving-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-  # ==========================================
-  # WINDOWS EXE BUILD
-  # ==========================================
   windows:
-    name: Build Windows EXE
+    name: Windows x64
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
-
     steps:
       - name: Checkout project
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-
-      - name: Ensure Windows platform exists
-        shell: pwsh
-        run: |
-          if (!(Test-Path "windows/CMakeLists.txt")) {
-            flutter create --platforms=windows .
-          }
 
       - name: Get dependencies
         run: flutter pub get
@@ -101,19 +122,121 @@ jobs:
             Select-Object -First 1
 
           if (-not $exe) {
-            throw "Windows executable was not found!"
+            throw "Windows executable was not found."
           }
 
-          $releaseDir = $exe.Directory.FullName
-
           Compress-Archive `
-            -Path (Join-Path $releaseDir '*') `
-            -DestinationPath "flutter-windows-x64.zip" `
+            -Path (Join-Path $exe.Directory.FullName '*') `
+            -DestinationPath "stillliving-windows-x64.zip" `
             -Force
 
       - name: Upload Windows application
         uses: actions/upload-artifact@v4
         with:
-          name: windows-x64
-          path: flutter-windows-x64.zip
+          name: stillliving-windows-x64
+          path: stillliving-windows-x64.zip
+          if-no-files-found: error
+
+  linux:
+    name: Linux x64
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install Linux toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build Linux release
+        run: flutter build linux --release
+
+      - name: Package Linux application
+        run: |
+          cd build/linux/x64/release
+          tar -czf "$GITHUB_WORKSPACE/stillliving-linux-x64.tar.gz" bundle
+
+      - name: Upload Linux application
+        uses: actions/upload-artifact@v4
+        with:
+          name: stillliving-linux-x64
+          path: stillliving-linux-x64.tar.gz
+          if-no-files-found: error
+
+  macos:
+    name: macOS
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build macOS release
+        run: flutter build macos --release
+
+      - name: Package macOS application
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --sequesterRsrc --keepParent Stillliving.app "$GITHUB_WORKSPACE/stillliving-macos.zip"
+
+      - name: Upload macOS application
+        uses: actions/upload-artifact@v4
+        with:
+          name: stillliving-macos
+          path: stillliving-macos.zip
+          if-no-files-found: error
+
+  ios:
+    name: iOS (unsigned)
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build iOS release without signing
+        run: flutter build ios --release --no-codesign
+
+      - name: Package iOS application
+        run: |
+          cd build/ios/iphoneos
+          ditto -c -k --sequesterRsrc --keepParent Runner.app "$GITHUB_WORKSPACE/stillliving-ios-unsigned.zip"
+
+      - name: Upload iOS application
+        uses: actions/upload-artifact@v4
+        with:
+          name: stillliving-ios-unsigned
+          path: stillliving-ios-unsigned.zip
           if-no-files-found: error
