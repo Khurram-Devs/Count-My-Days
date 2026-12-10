@@ -176,7 +176,7 @@ Limitations are stated in the product as well as here:
 
 - **Flutter 3.50.2** stable (Dart 3.14.2 is bundled). The project does not use FVM.
 - A platform toolchain for the targets you want to build:
-  - **Android:** Android SDK with API 24+, Java 17, and the Gradle wrapper (9.5.0) downloaded on first build.
+  - **Android:** Android SDK platform 37, build tools, Java 17, and the Gradle wrapper (9.5.0) downloaded on first build.
   - **Windows:** Visual Studio 2022 with “Desktop development with C++.”
   - **iOS/macOS:** Xcode and CocoaPods on macOS.
   - **Linux:** `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, and `liblzma-dev`.
@@ -506,6 +506,7 @@ Possible future work, not committed to this release:
 | Tagline | Still here. Still counting. |
 | Application ID | `io.github.khurramdevs.stillliving` |
 | Android `minSdk` | 24 |
+| Android `compileSdk` | 37 |
 | Linux application ID | `io.github.khurramdevs.stillliving` |
 | Database | `stillliving.db` |
 

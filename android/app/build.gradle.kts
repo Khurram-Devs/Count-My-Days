@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "io.github.khurramdevs.stillliving"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 compiles against API 37 and depends on
+    // androidx.core 1.19.0, which refuses to link into a lower compileSdk.
+    // Flutter 3.50 defaults to 36, so pin the app one level ahead.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
