@@ -66,7 +66,7 @@ abstract final class LifeMath {
     required int horizonYears,
     required DateTime today,
   }) {
-    assert(horizonYears >= 1 && horizonYears <= 150);
+    assert(horizonYears >= 20 && horizonYears <= 150);
     final DateTime birth = dateOnly(birthdate);
     final DateTime now = dateOnly(today);
     final DateTime end = addYearsClamped(birth, horizonYears);
@@ -118,6 +118,18 @@ abstract final class LifeMath {
       years -= 1;
     }
     return years < 0 ? 0 : years;
+  }
+
+  /// The smallest horizon that still reaches beyond [today].
+  ///
+  /// The floor is 20 years. Once someone is older than that, the horizon has
+  /// to reach at least the next birthday.
+  static int minimumHorizonYears({
+    required DateTime birthdate,
+    required DateTime today,
+  }) {
+    final int nextYear = ageInYears(birthdate, today) + 1;
+    return nextYear < 20 ? 20 : (nextYear > 150 ? 150 : nextYear);
   }
 
   /// The `[start, end]` range of life year [yearIndex], where 0 is the year

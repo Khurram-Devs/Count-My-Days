@@ -50,13 +50,6 @@ function New-BrandImage {
                     [float]$x,
                     [float]($cy + (188 * $scale))
                 )
-                $graphics.DrawLine(
-                    $inkPen,
-                    [float]$x,
-                    [float]($cy + (188 * $scale)),
-                    [float]($x + (104 * $scale)),
-                    [float]($cy + (188 * $scale))
-                )
             }
             $graphics.DrawLine(
                 $accentPen,

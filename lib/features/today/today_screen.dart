@@ -94,10 +94,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       stats: stats,
       onOpenInsights: () => unawaited(showInsightsSheet(context)),
     );
-    final Widget comingUp = _ComingUp(
-      milestone: ref.watch(nextMilestoneProvider),
+    final TodayMoments moments = ref.watch(todayMomentsProvider);
+    final Widget remembered = _Remembered(
+      moments: moments,
       today: today,
       onOpenMilestones: widget.onOpenMilestones,
+      onOpenDay: (DateTime date) => unawaited(showDayEditor(context, date)),
     );
     final Widget weekStrip = _WeekStrip(today: today, settings: settings);
     final Widget horizonCard = _HorizonCard(
@@ -113,8 +115,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         reflectionCard,
         const SizedBox(height: 28),
         statsCard,
-        const SizedBox(height: 28),
-        comingUp,
+        if (!moments.isEmpty) ...<Widget>[
+          const SizedBox(height: 28),
+          remembered,
+        ],
       ],
     );
 
@@ -133,8 +137,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         reflectionCard,
         const SizedBox(height: 28),
         statsCard,
-        const SizedBox(height: 28),
-        comingUp,
+        if (!moments.isEmpty) ...<Widget>[
+          const SizedBox(height: 28),
+          remembered,
+        ],
         const SizedBox(height: 24),
         horizonCard,
       ],
@@ -278,7 +284,9 @@ class _Hero extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Text(
-              'You have counted every day on this horizon. Raise it when you are ready — your reflections and milestones stay exactly where they are.',
+              'I think you have already reached this horizon. Raise it when '
+              'you are ready. Your reflections and milestones stay exactly '
+              'where they are.',
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: palette.muted),
             ),
@@ -693,27 +701,32 @@ class _Rule extends StatelessWidget {
   }
 }
 
-class _ComingUp extends StatelessWidget {
-  const _ComingUp({
-    required this.milestone,
+class _Remembered extends StatelessWidget {
+  const _Remembered({
+    required this.moments,
     required this.today,
     required this.onOpenMilestones,
+    required this.onOpenDay,
   });
 
-  final Milestone? milestone;
+  final TodayMoments moments;
   final DateTime today;
   final VoidCallback onOpenMilestones;
+  final ValueChanged<DateTime> onOpenDay;
 
   @override
   Widget build(BuildContext context) {
-    final StillPalette palette = context.still;
-    final Milestone? next = milestone;
+    final RememberedMoment? behind = moments.behind;
+    final RememberedMoment? ahead = moments.ahead;
+    if (behind == null && ahead == null) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Row(
           children: <Widget>[
-            const SectionLabel('Coming up'),
+            const SectionLabel('Remembered'),
             const Spacer(),
             TextButton(
               onPressed: onOpenMilestones,
@@ -722,78 +735,127 @@ class _ComingUp extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        if (next != null)
-          PaperCard(
-            onTap: onOpenMilestones,
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: palette.gold.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.flag_outlined,
-                    size: 18,
-                    color: palette.gold,
-                  ),
+        PaperCard(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Column(
+            children: <Widget>[
+              if (behind != null)
+                _MomentRow(
+                  moment: behind,
+                  today: today,
+                  isFuture: false,
+                  onTap: () {
+                    if (behind.isMilestone) {
+                      onOpenMilestones();
+                    } else {
+                      onOpenDay(behind.date);
+                    }
+                  },
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        next.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${formatFullDate(next.date)} · ${next.kind.label}',
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: palette.muted),
-                      ),
-                    ],
-                  ),
+              if (behind != null && ahead != null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 18),
+                  child: Hairline(),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  relativeDays(next.date.difference(today).inDays),
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: palette.ember),
+              if (ahead != null)
+                _MomentRow(
+                  moment: ahead,
+                  today: today,
+                  isFuture: true,
+                  onTap: onOpenMilestones,
                 ),
-              ],
-            ),
-          )
-        else
-          PaperCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'No marks ahead.',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'A milestone is any moment you want to keep.',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.muted),
-                ),
-                const SizedBox(height: 10),
-                TextButton(
-                  onPressed: onOpenMilestones,
-                  child: const Text('Add a milestone'),
-                ),
-              ],
-            ),
+            ],
           ),
+        ),
       ],
+    );
+  }
+}
+
+class _MomentRow extends StatelessWidget {
+  const _MomentRow({
+    required this.moment,
+    required this.today,
+    required this.isFuture,
+    required this.onTap,
+  });
+
+  final RememberedMoment moment;
+  final DateTime today;
+  final bool isFuture;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final StillPalette palette = context.still;
+    final bool counted = moment.reflection?.counted ?? false;
+    final String? mood = moment.reflection?.mood?.label;
+    final Color accent = moment.isMilestone
+        ? palette.gold
+        : counted
+        ? palette.moss
+        : palette.ink;
+    final IconData icon = moment.isMilestone
+        ? Icons.flag_outlined
+        : counted
+        ? Icons.check
+        : Icons.notes;
+    final String detail = <String>[moment.detail, ?mood].join(' · ');
+    final int days = moment.date.difference(today).inDays;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 13, 12, 13),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: accent.withValues(
+                  alpha: moment.isMilestone ? 0.14 : 0.1,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 16, color: accent),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    moment.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${formatFullDate(moment.date)} · $detail',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              relativeDays(days),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: isFuture ? palette.ember : palette.muted),
+            ),
+            Icon(
+              Icons.chevron_right,
+              size: 16,
+              color: palette.muted.withValues(alpha: 0.7),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

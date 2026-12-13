@@ -2,7 +2,7 @@
 
 **Still here. Still counting.**
 
-Stillliving is a quiet, local-first memento mori: a life calendar that leads with the days you have left, then offers one small, humane action — mark today.
+Stillliving is a quiet, local-first memento mori: a life calendar that leads with the days you have left, then offers one small, humane action: mark today.
 
 Formerly **Count My Days**. The GitHub repository keeps its old name to preserve links; the app, package, and platform identities are now Stillliving.
 
@@ -38,7 +38,7 @@ Most productivity software asks you to do more. Stillliving starts from the oppo
 The rules behind the interface:
 
 - **Days remaining is the hero.** It is the first number on Today, set in Fraunces at display scale. Nothing competes with it.
-- **A horizon, not a prediction.** The default life expectancy is 75 years, editable from 1 to 150. The app never presents the end date as fate.
+- **A horizon, not a prediction.** The default life expectancy is 75 years, editable from 20 to 150. The floor rises to your next birthday once you pass twenty, so the horizon always reaches ahead of today. The app never presents the end date as fate.
 - **One humane action.** Mark today, add a note, or leave it. There are no streaks, scores, guilt, or productivity jargon.
 - **Local first.** No account, no analytics, no ads, no cloud sync. Your data stays in a local database until you export it.
 - **Honest platform limits.** If a platform cannot deliver a reminder in the background, the app says so instead of pretending.
@@ -52,15 +52,17 @@ The rules behind the interface:
 - A week strip with an ember ring for today, moss fill for counted days, and gold marks for notes and milestones.
 - A reflection card with a prompt, saved note, labelled mood, and counted state.
 - Age, weeks lived, and days to the next birthday, with a route into “Life in numbers.”
-- The next milestone, or a calm empty state.
+- The nearest or a random memory behind, and the nearest or a random milestone ahead, in one “Remembered” card.
 - A past-horizon state that states the fact and offers a direct action to raise the horizon.
 
 ### Life calendar
 
-- **Weeks:** one square per week, 52 columns per year, decade labels in the gutter. Lived weeks in ink, the current week in ember, future weeks as hairlines, milestones as gold dots.
+- **Days:** one square per day for the whole horizon, fitted to the available window with no page scroll. Hovering enlarges a day and reads it out; tapping a past or present day opens the editor.
+- **Weeks:** one square per week, 52 columns per year, decade labels in the gutter. Lived weeks in ink, the current week in ember, future weeks as hairlines, milestones as gold dots. The grid keeps legible squares and scrolls inside the page.
 - **Years:** a compact year-by-year view for stepping back.
-- **Months:** a closer view for seeing a single chapter.
+- **Months:** a closer view for seeing a single chapter. Each life year runs birthday to birthday across 13 month cards, with the partial first and last months clipped to the days inside the year.
 - Hover captions, tappable week sheets, reflection and milestone details, and a route into the surrounding year.
+- On desktop, the sidebar collapses to an icon rail to give the grid more room.
 - A screen-reader summary and year chips, because individual week cells are not usable touch targets on their own.
 
 ### Reflections
@@ -75,12 +77,13 @@ The rules behind the interface:
 
 - Beginnings, endings, chapters, people, places, work, and home.
 - A timeline grouped into **Ahead** and **Behind**, with date blocks, relative-day copy, and kind chips.
-- Milestones appear on the life calendar and in Today's “Coming up” card.
+- Milestones appear on the life calendar and in Today's “Remembered” card.
 - Empty state: “No marks yet. The first can be today.”
 
 ### Settings
 
-- Birthdate and horizon, with a live preview.
+- Birthdate and horizon. The horizon is disabled until a birthdate exists, and a birthdate change that would fall behind the saved horizon is refused with a prompt to raise it first.
+- A Today marks mode: nearest, or a stable random memory that changes once a day.
 - System, light, or dark appearance.
 - Week starts on Monday or Sunday.
 - Platform-aware reminder controls and a chosen time.
@@ -130,8 +133,8 @@ Light ink on paper measures 15.31:1 and dark ink on paper 16.16:1. Gold is 2.75:
 
 Both typefaces are bundled variable TTFs with their OFL licence files. Nothing is fetched at runtime.
 
-- **Fraunces** — display serif for hero numbers, headlines, pull quotes, and the wordmark.
-- **Instrument Sans** — UI grotesk for labels, forms, navigation, body copy, and buttons.
+- **Fraunces**: display serif for hero numbers, headlines, pull quotes, and the wordmark.
+- **Instrument Sans**: UI grotesk for labels, forms, navigation, body copy, and buttons.
 
 ### Layout
 
@@ -295,7 +298,7 @@ Platform code never leaks into the web bundle: `dart:io`, notification plugins, 
 
 Every mutation keeps the previous snapshot, applies an optimistic update, persists through `AppRepository`, and restores the previous snapshot if persistence fails. On success it refreshes the Android widget and, when relevant, the reminder schedule.
 
-Derived providers keep widgets simple: `settingsProvider`, `reflectionsProvider`, `milestonesProvider`, `lifeStatsProvider`, `nextMilestoneProvider`, and `todayProvider`. `TodayController` schedules a one-shot timer for the next local midnight, and `AppShell` refreshes it when the app resumes, so a device left asleep overnight never shows stale counts.
+Derived providers keep widgets simple: `settingsProvider`, `reflectionsProvider`, `milestonesProvider`, `lifeStatsProvider`, `todayMomentsProvider`, and `todayProvider`. `TodayController` schedules a one-shot timer for the next local midnight, and `AppShell` refreshes it when the app resumes, so a device left asleep overnight never shows stale counts.
 
 ### Date math
 
@@ -317,7 +320,7 @@ Calendar-year addition clamps 29 February to 28 February in non-leap years. The 
 
 | Record | Fields |
 | --- | --- |
-| Settings | `birthdate`, `horizonYears` (1–150), `weekStart`, `themeMode`, `reminderEnabled`, `reminderMinutes`, `lastBackupAt` |
+| Settings | `birthdate`, `horizonYears` (20–150), `weekStart`, `themeMode`, `reminderEnabled`, `reminderMinutes`, `todayMarksMode`, `lastBackupAt` |
 | Reflection | `date` (`yyyy-MM-dd`, record key), `note`, `mood` (1–5), `counted`, `updatedAt` |
 | Milestone | `id`, `title`, `date`, `kind`, `note`, `createdAt`, `updatedAt` |
 | Backup | `app`, `schemaVersion`, `exportedAt`, `appVersion`, `settings`, `reflections`, `milestones` |
@@ -349,6 +352,7 @@ Exports are plain, unencrypted JSON named `stillliving-backup-YYYY-MM-DD.json`. 
     "themeMode": "light",
     "reminderEnabled": true,
     "reminderMinutes": 1200,
+    "todayMarksMode": "random",
     "lastBackupAt": null
   },
   "reflections": [
@@ -392,7 +396,7 @@ Notifications reschedule by stable ID, so changing the time replaces the old sch
 
 ## Android home widget
 
-The widget is a 4×2 RemoteViews layout — 250 dp minimum width, 90 dp minimum height, 24-hour update period — showing days remaining, percentage lived, and a thin progress line.
+The widget is a 4×2 RemoteViews layout with a 250 dp minimum width, a 90 dp minimum height, and a 24-hour update period. It shows days remaining, percentage lived, and a thin progress line.
 
 `AndroidHomeWidgetService` writes these values through `home_widget`:
 
@@ -426,11 +430,11 @@ flutter test
 
 The suite currently covers:
 
-- `test/life_math_test.dart` — leap years, 29 February, month ends, week starts, age, next birthday, past horizon, and horizon changes.
-- `test/backup_codec_test.dart` — encode, parse, validate, and merge round trips, including malformed documents.
-- `test/app_widget_test.dart` — onboarding and Today smoke tests with an in-memory repository.
-- `test/life_grid_test.dart` — full-horizon grid layout.
-- `test/support/fakes.dart` — no-op reminder and widget services.
+- `test/life_math_test.dart`: leap years, 29 February, month ends, week starts, age, next birthday, past horizon, and horizon changes.
+- `test/backup_codec_test.dart`: encode, parse, validate, and merge round trips, including malformed documents.
+- `test/app_widget_test.dart`: onboarding and Today smoke tests with an in-memory repository.
+- `test/life_grid_test.dart`: day and week grids fitting the viewport.
+- `test/support/fakes.dart`: no-op reminder and widget services.
 
 Tests never touch platform plugins or the real database. CI also treats analyzer infos as failures.
 

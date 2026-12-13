@@ -16,7 +16,7 @@ import '../reflections/day_editor_sheet.dart';
 import '../reflections/mood_style.dart';
 import 'life_grid.dart';
 
-enum _LifeView { weeks, years, months }
+enum _LifeView { days, weeks, years, months }
 
 class LifeScreen extends ConsumerStatefulWidget {
   const LifeScreen({super.key});
@@ -26,7 +26,7 @@ class LifeScreen extends ConsumerStatefulWidget {
 }
 
 class _LifeScreenState extends ConsumerState<LifeScreen> {
-  _LifeView _view = _LifeView.weeks;
+  _LifeView _view = _LifeView.days;
 
   @override
   Widget build(BuildContext context) {
@@ -36,140 +36,233 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
       return const SizedBox.shrink();
     }
 
-    return SingleChildScrollView(
-      child: PageContainer(
-        padding: EdgeInsets.fromLTRB(
-          pageGutter(context),
-          34,
-          pageGutter(context),
-          56,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'Your life',
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: palette.muted, letterSpacing: 1.6),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool compact =
+            constraints.maxWidth < 760 || constraints.maxHeight < 620;
+        final bool tightHeight = constraints.maxHeight < 500;
+        final (String headline, String copy) = switch (_view) {
+          _LifeView.days => (
+            'One square, one day.',
+            'Each square is a day of your life. Move across the grid to read '
+                'a day, then tap to open it.',
+          ),
+          _LifeView.weeks => (
+            'One square, one week.',
+            'Each square is a week of your life. The ones behind you are ink; '
+                'this week is ember; the rest are still open.',
+          ),
+          _LifeView.years => (
+            'One block, one year.',
+            'Each block is a year of life, counted from your birthdate. Tap '
+                'one to see its dates.',
+          ),
+          _LifeView.months => (
+            'One card, one month.',
+            'A life year, birthday to birthday. Tap a day to write it down.',
+          ),
+        };
+        final Widget body = AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: switch (_view) {
+            _LifeView.days => _DaysView(
+              key: const ValueKey<String>('days'),
+              stats: stats,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'One square, one week.',
-              style: Theme.of(context).textTheme.displaySmall,
+            _LifeView.weeks => _WeeksView(
+              key: const ValueKey<String>('weeks'),
+              stats: stats,
             ),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Text(
-                'Each square is a week of your life. The ones behind you are '
-                'ink; this week is ember; the rest are still open.',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: palette.muted),
+            _LifeView.years => _YearsView(
+              key: const ValueKey<String>('years'),
+              stats: stats,
+            ),
+            _LifeView.months => _MonthsView(
+              key: const ValueKey<String>('months'),
+              stats: stats,
+            ),
+          },
+        );
+        final bool scrollsInternally =
+            _view == _LifeView.weeks ||
+            _view == _LifeView.years ||
+            _view == _LifeView.months;
+
+        return PageContainer(
+          padding: EdgeInsets.fromLTRB(
+            pageGutter(context),
+            compact ? 18 : 28,
+            pageGutter(context),
+            compact ? 12 : 20,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Your life',
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: palette.muted, letterSpacing: 1.6),
               ),
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                SegmentedButton<_LifeView>(
-                  segments: const <ButtonSegment<_LifeView>>[
-                    ButtonSegment<_LifeView>(
-                      value: _LifeView.weeks,
-                      label: Text('Weeks'),
-                    ),
-                    ButtonSegment<_LifeView>(
-                      value: _LifeView.years,
-                      label: Text('Years'),
-                    ),
-                    ButtonSegment<_LifeView>(
-                      value: _LifeView.months,
-                      label: Text('Months'),
-                    ),
-                  ],
-                  selected: <_LifeView>{_view},
-                  onSelectionChanged: (Set<_LifeView> values) {
-                    setState(() {
-                      _view = values.first;
-                    });
-                  },
-                  showSelectedIcon: false,
-                  style: ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    textStyle: WidgetStatePropertyAll<TextStyle?>(
-                      Theme.of(context).textTheme.labelMedium,
-                    ),
+              SizedBox(height: compact ? 4 : 8),
+              Text(
+                headline,
+                style: compact
+                    ? Theme.of(context).textTheme.headlineMedium
+                    : Theme.of(context).textTheme.displaySmall,
+              ),
+              SizedBox(height: compact ? 4 : 8),
+              if (!tightHeight) ...<Widget>[
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Text(
+                    copy,
+                    maxLines: compact ? 2 : 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: palette.muted),
                   ),
                 ),
-                _Legend(),
+                SizedBox(height: compact ? 12 : 20),
               ],
-            ),
-            const SizedBox(height: 26),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: switch (_view) {
-                _LifeView.weeks => _WeeksView(
-                  key: const ValueKey<String>('weeks'),
-                  stats: stats,
-                ),
-                _LifeView.years => _YearsView(
-                  key: const ValueKey<String>('years'),
-                  stats: stats,
-                ),
-                _LifeView.months => _MonthsView(
-                  key: const ValueKey<String>('months'),
-                  stats: stats,
-                ),
-              },
-            ),
-            const SizedBox(height: 22),
-            Hairline(),
-            const SizedBox(height: 15),
-            Wrap(
-              spacing: 22,
-              runSpacing: 8,
-              children: <Widget>[
-                Text(
-                  'Week ${formatNumber(stats.weeksLived + 1)} of '
-                  '${formatNumber(stats.totalWeeks)}',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.muted),
-                ),
-                Text(
-                  '${percentLabel(stats.percentLived)} of a '
-                  '${stats.horizonYears}-year horizon',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.muted),
-                ),
-                Text(
-                  'Until ${formatShortDate(stats.endDate)}',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.muted),
-                ),
-              ],
-            ),
-          ],
+              if (tightHeight) const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  SegmentedButton<_LifeView>(
+                    segments: const <ButtonSegment<_LifeView>>[
+                      ButtonSegment<_LifeView>(
+                        value: _LifeView.days,
+                        label: Text('Days'),
+                      ),
+                      ButtonSegment<_LifeView>(
+                        value: _LifeView.weeks,
+                        label: Text('Weeks'),
+                      ),
+                      ButtonSegment<_LifeView>(
+                        value: _LifeView.years,
+                        label: Text('Years'),
+                      ),
+                      ButtonSegment<_LifeView>(
+                        value: _LifeView.months,
+                        label: Text('Months'),
+                      ),
+                    ],
+                    selected: <_LifeView>{_view},
+                    onSelectionChanged: (Set<_LifeView> values) {
+                      setState(() {
+                        _view = values.first;
+                      });
+                    },
+                    showSelectedIcon: false,
+                    style: ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                      textStyle: WidgetStatePropertyAll<TextStyle?>(
+                        Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                  ),
+                  _Legend(view: _view),
+                ],
+              ),
+              SizedBox(height: compact ? 12 : 18),
+              Expanded(
+                child: scrollsInternally
+                    ? SingleChildScrollView(child: body)
+                    : body,
+              ),
+              SizedBox(height: compact ? 8 : 12),
+              Hairline(),
+              const SizedBox(height: 10),
+              _LifeFooter(stats: stats, view: _view),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LifeFooter extends StatelessWidget {
+  const _LifeFooter({required this.stats, required this.view});
+
+  final LifeStats stats;
+  final _LifeView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final StillPalette palette = context.still;
+    final TextStyle? style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: palette.muted);
+    final String position = switch (view) {
+      _LifeView.days =>
+        'Day ${formatNumber(stats.daysLived.clamp(1, stats.totalDays))} '
+            'of ${formatNumber(stats.totalDays)}',
+      _LifeView.weeks =>
+        'Week ${formatNumber(stats.weeksLived + 1)} of '
+            '${formatNumber(stats.totalWeeks)}',
+      _LifeView.years || _LifeView.months =>
+        'Year ${formatNumber(LifeMath.lifeYearForDate(stats.birthdate, stats.today).clamp(0, stats.horizonYears - 1).toInt() + 1)} '
+            'of ${stats.horizonYears}',
+    };
+    return Wrap(
+      spacing: 22,
+      runSpacing: 6,
+      children: <Widget>[
+        Text(position, style: style),
+        Text(
+          '${percentLabel(stats.percentLived)} of a '
+          '${stats.horizonYears}-year horizon',
+          style: style,
         ),
-      ),
+        Text('Until ${formatShortDate(stats.endDate)}', style: style),
+      ],
     );
   }
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend();
+  const _Legend({required this.view});
+
+  final _LifeView view;
 
   @override
   Widget build(BuildContext context) {
     final StillPalette palette = context.still;
+    final List<({Color color, String label, bool dot})> items = switch (view) {
+      _LifeView.days => <({Color color, String label, bool dot})>[
+        (color: palette.ink, label: 'Lived', dot: false),
+        (color: palette.ember, label: 'Today', dot: false),
+        (color: palette.moss, label: 'Marked', dot: false),
+        (color: palette.gold, label: 'Milestone', dot: true),
+        (color: palette.hairline, label: 'Ahead', dot: false),
+      ],
+      _LifeView.weeks => <({Color color, String label, bool dot})>[
+        (color: palette.ink, label: 'Lived', dot: false),
+        (color: palette.ember, label: 'This week', dot: false),
+        (color: palette.hairline, label: 'Ahead', dot: false),
+        (color: palette.gold, label: 'Milestone', dot: true),
+      ],
+      _LifeView.years => <({Color color, String label, bool dot})>[
+        (color: palette.ink, label: 'Lived', dot: false),
+        (color: palette.ember, label: 'This year', dot: false),
+        (color: palette.hairline, label: 'Ahead', dot: false),
+        (color: palette.gold, label: 'Milestone', dot: true),
+      ],
+      _LifeView.months => <({Color color, String label, bool dot})>[
+        (color: palette.moss, label: 'Marked', dot: false),
+        (color: palette.gold, label: 'Milestone', dot: true),
+        (color: palette.ember, label: 'Today', dot: false),
+        (color: palette.hairline, label: 'Ahead', dot: false),
+      ],
+    };
     return Wrap(
       spacing: 14,
       runSpacing: 6,
       children: <Widget>[
-        _LegendItem(color: palette.ink, label: 'Lived'),
-        _LegendItem(color: palette.ember, label: 'This week'),
-        _LegendItem(color: palette.hairline, label: 'Ahead'),
-        _LegendItem(color: palette.gold, label: 'Milestone', dot: true),
+        for (final ({Color color, String label, bool dot}) item in items)
+          _LegendItem(color: item.color, label: item.label, dot: item.dot),
       ],
     );
   }
@@ -234,8 +327,10 @@ class _WeeksViewState extends ConsumerState<_WeeksView> {
         final bool compact = width < 600;
         final double gutter = compact ? 0 : 30;
         final double gap = width < 480 ? 1.25 : 2.0;
-        final double cell = ((width - gutter - gap * 51) / 52).clamp(2.2, 18);
         final int rows = (widget.stats.totalWeeks / 52).ceil();
+        final double cell = ((width - gutter - gap * 51) / 52)
+            .clamp(2.2, 18)
+            .toDouble();
         final LifeGridGeometry geometry = LifeGridGeometry(
           cell: cell,
           gap: gap,
@@ -274,7 +369,7 @@ class _WeeksViewState extends ConsumerState<_WeeksView> {
                   unawaited(_showWeekDetails(context, widget.stats, index));
                 },
                 child: SizedBox(
-                  width: width,
+                  width: geometry.width,
                   height: geometry.height,
                   child: CustomPaint(
                     painter: LifeGridPainter(
@@ -289,20 +384,23 @@ class _WeeksViewState extends ConsumerState<_WeeksView> {
                 ),
               ),
             ),
-            if (_hover != null &&
-                _hover! < widget.stats.totalWeeks) ...<Widget>[
-              const SizedBox(height: 10),
-              Text(
-                _weekSummary(widget.stats, _hover!),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 20,
+              child: Text(
+                _hover != null && _hover! < widget.stats.totalWeeks
+                    ? _weekSummary(widget.stats, _hover!)
+                    : 'Each square is a week. Tap one to open it.',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: palette.muted),
               ),
-            ],
+            ),
             if (compact) ...<Widget>[
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
-                'Tap a square to open that week. Turn your phone sideways or use '
-                'the Months view for more room.',
+                'Turn your phone sideways or use the Months view for more room.',
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: palette.muted, fontSize: 10.5),
               ),
@@ -320,6 +418,211 @@ class _WeeksViewState extends ConsumerState<_WeeksView> {
     );
     return 'Week ${formatNumber(index + 1)} · '
         '${formatDayMonth(range.start)} – ${formatFullDate(range.end)}';
+  }
+}
+
+class _DaysView extends ConsumerStatefulWidget {
+  const _DaysView({super.key, required this.stats});
+
+  final LifeStats stats;
+
+  @override
+  ConsumerState<_DaysView> createState() => _DaysViewState();
+}
+
+class _DaysViewState extends ConsumerState<_DaysView> {
+  int? _hover;
+
+  @override
+  Widget build(BuildContext context) {
+    final StillPalette palette = context.still;
+    final DateTime birthdate = widget.stats.birthdate;
+    final int totalDays = widget.stats.totalDays;
+    final Map<String, Reflection> reflections = ref.watch(reflectionsProvider);
+    final Set<int> countedDays = <int>{};
+    final Set<int> notedDays = <int>{};
+    final Map<int, List<Milestone>> milestonesByDay = <int, List<Milestone>>{};
+
+    for (final Reflection reflection in reflections.values) {
+      final int index = parseDateKey(reflection.date)
+          .difference(birthdate)
+          .inDays;
+      if (index < 0 || index >= totalDays) {
+        continue;
+      }
+      if (reflection.counted) {
+        countedDays.add(index);
+      }
+      if (reflection.note.trim().isNotEmpty) {
+        notedDays.add(index);
+      }
+    }
+    for (final Milestone milestone in ref.watch(milestonesProvider)) {
+      final int index = milestone.date.difference(birthdate).inDays;
+      if (index < 0 || index >= totalDays) {
+        continue;
+      }
+      (milestonesByDay[index] ??= <Milestone>[]).add(milestone);
+    }
+    final Set<int> milestoneDays = milestonesByDay.keys.toSet();
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double height = constraints.hasBoundedHeight
+            ? constraints.maxHeight
+            : 420;
+        final DayGridGeometry geometry = DayGridGeometry.fit(
+          width: constraints.maxWidth,
+          height: height - 38,
+          totalDays: totalDays,
+        );
+        final String detail = _hover == null
+            ? 'Each square is a day. Tap one to open it.'
+            : _describeDay(
+                _hover!,
+                birthdate: birthdate,
+                reflections: reflections,
+                milestonesByDay: milestonesByDay,
+              );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(
+              height: 30,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.muted),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ClipRect(
+                child: Center(
+                  child: MouseRegion(
+                    onHover: (PointerHoverEvent event) {
+                      final int? index = geometry.indexAtOffset(
+                        event.localPosition,
+                        totalDays,
+                      );
+                      if (index != _hover) {
+                        setState(() {
+                          _hover = index;
+                        });
+                      }
+                    },
+                    onExit: (_) {
+                      if (_hover != null) {
+                        setState(() {
+                          _hover = null;
+                        });
+                      }
+                    },
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (TapUpDetails details) {
+                        final int? index = geometry.indexAtOffset(
+                          details.localPosition,
+                          totalDays,
+                        );
+                        if (index == null) {
+                          return;
+                        }
+                        final DateTime day = birthdate.add(
+                          Duration(days: index),
+                        );
+                        if (day.isAfter(widget.stats.today)) {
+                          return;
+                        }
+                        unawaited(showDayEditor(context, day));
+                      },
+                      child: Semantics(
+                        label:
+                            'Life in days, ${formatNumber(totalDays)} squares',
+                        child: SizedBox(
+                          width: geometry.width,
+                          height: geometry.height,
+                          child: Stack(
+                            children: <Widget>[
+                              Positioned.fill(
+                                child: RepaintBoundary(
+                                  child: CustomPaint(
+                                    painter: DayGridPainter(
+                                      geometry: geometry,
+                                      totalDays: totalDays,
+                                      daysLived: widget.stats.daysLived,
+                                      countedDays: countedDays,
+                                      notedDays: notedDays,
+                                      milestoneDays: milestoneDays,
+                                      palette: palette,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: DayHoverPainter(
+                                      geometry: geometry,
+                                      index: _hover,
+                                      daysLived: widget.stats.daysLived,
+                                      countedDays: countedDays,
+                                      notedDays: notedDays,
+                                      milestoneDays: milestoneDays,
+                                      palette: palette,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _describeDay(
+    int index, {
+    required DateTime birthdate,
+    required Map<String, Reflection> reflections,
+    required Map<int, List<Milestone>> milestonesByDay,
+  }) {
+    final DateTime day = birthdate.add(Duration(days: index));
+    final Reflection? reflection = reflections[dateKey(day)];
+    final List<String> parts = <String>[
+      formatFullDate(day),
+      'age ${LifeMath.ageInYears(birthdate, day)}',
+    ];
+    if (reflection?.counted ?? false) {
+      parts.add('Counted');
+    }
+    final mood = reflection?.mood;
+    if (mood != null) {
+      parts.add(mood.label);
+    }
+    final String note = reflection?.note.trim() ?? '';
+    if (note.isNotEmpty) {
+      parts.add('“$note”');
+    }
+    final List<Milestone>? milestones = milestonesByDay[index];
+    if (milestones != null && milestones.isNotEmpty) {
+      parts.add(milestones.map((Milestone value) => value.title).join(', '));
+    }
+    return parts.join(' · ');
   }
 }
 
@@ -563,7 +866,7 @@ class _MonthsViewState extends ConsumerState<_MonthsView> {
               spacing: gap,
               runSpacing: gap,
               children: <Widget>[
-                for (int monthIndex = 0; monthIndex < 12; monthIndex += 1)
+                for (int monthIndex = 0; monthIndex < 13; monthIndex += 1)
                   SizedBox(
                     width: cardWidth,
                     child: _MonthCard(
@@ -627,7 +930,9 @@ class _MonthCard extends StatelessWidget {
             reflection.date.startsWith(
               '${month.year.toString().padLeft(4, '0')}-'
               '${month.month.toString().padLeft(2, '0')}',
-            ))
+            ) &&
+            !parseDateKey(reflection.date).isBefore(visibleStart) &&
+            !parseDateKey(reflection.date).isAfter(visibleEnd))
           reflection.date,
     }.length;
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/date/dates.dart';
+import '../../core/date/life_math.dart';
 import '../../core/format/formats.dart';
 import '../../core/models/app_snapshot.dart';
 import '../../core/models/settings.dart';
@@ -33,7 +34,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final AppSnapshot data = ref.watch(appDataProvider);
     final ReminderService reminders = ref.watch(reminderServiceProvider);
     final String version = ref.watch(appVersionProvider);
-    final double horizon = _horizonDraft ?? settings.horizonYears.toDouble();
+    final DateTime today = todayDate();
+    final int minimumHorizon = settings.birthdate == null
+        ? Settings.minHorizonYears
+        : LifeMath.minimumHorizonYears(
+            birthdate: settings.birthdate!,
+            today: today,
+          );
+    final double horizon = (_horizonDraft ?? settings.horizonYears.toDouble())
+        .clamp(minimumHorizon.toDouble(), Settings.maxHorizonYears.toDouble())
+        .toDouble();
 
     return SingleChildScrollView(
       child: PageContainer(
@@ -106,26 +116,42 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'A frame for the count, not a prediction.',
+                        settings.birthdate == null
+                            ? 'Set your birthdate to adjust the horizon.'
+                            : 'A frame for the count, not a prediction.',
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: palette.muted, fontSize: 11),
                       ),
                       Slider(
                         value: horizon,
-                        min: Settings.minHorizonYears.toDouble(),
+                        min: minimumHorizon.toDouble(),
                         max: Settings.maxHorizonYears.toDouble(),
-                        divisions:
-                            Settings.maxHorizonYears - Settings.minHorizonYears,
+                        divisions: Settings.maxHorizonYears - minimumHorizon,
                         label: '${horizon.round()}',
-                        onChanged: (double value) {
-                          setState(() {
-                            _horizonDraft = value;
-                          });
-                        },
-                        onChangeEnd: (double value) {
-                          unawaited(_saveHorizon(value.round()));
-                        },
+                        onChanged: settings.birthdate == null
+                            ? null
+                            : (double value) {
+                                setState(() {
+                                  _horizonDraft = value;
+                                });
+                              },
+                        onChangeEnd: settings.birthdate == null
+                            ? null
+                            : (double value) {
+                                unawaited(_saveHorizon(value.round()));
+                              },
                       ),
+                      if (settings.birthdate != null &&
+                          settings.horizonYears < minimumHorizon)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            'You have already reached this horizon. Raise it to '
+                            'at least $minimumHorizon years.',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: palette.ember),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -189,6 +215,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         onSelectionChanged: (Set<WeekStart> values) {
                           unawaited(
                             _update(settings.copyWith(weekStart: values.first)),
+                          );
+                        },
+                        showSelectedIcon: false,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 26),
+            _SettingsSection(
+              title: 'Today',
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Marks and milestones',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        settings.todayMarksMode == TodayMarksMode.nearest
+                            ? 'The closest mark behind, and the closest '
+                                  'milestone ahead.'
+                            : 'A different memory behind, and a milestone '
+                                  'ahead, each day.',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.muted, fontSize: 11),
+                      ),
+                      const SizedBox(height: 12),
+                      SegmentedButton<TodayMarksMode>(
+                        segments: <ButtonSegment<TodayMarksMode>>[
+                          for (final TodayMarksMode mode
+                              in TodayMarksMode.values)
+                            ButtonSegment<TodayMarksMode>(
+                              value: mode,
+                              label: Text(mode.label),
+                            ),
+                        ],
+                        selected: <TodayMarksMode>{settings.todayMarksMode},
+                        onSelectionChanged: (Set<TodayMarksMode> values) {
+                          unawaited(
+                            _update(
+                              settings.copyWith(todayMarksMode: values.first),
+                            ),
                           );
                         },
                         showSelectedIcon: false,
@@ -391,19 +466,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (picked == null || !mounted) {
       return;
     }
-    await _update(settings.copyWith(birthdate: dateOnly(picked)));
+    final DateTime nextBirthdate = dateOnly(picked);
+    final int minimum = LifeMath.minimumHorizonYears(
+      birthdate: nextBirthdate,
+      today: todayDate(),
+    );
+    if (settings.horizonYears < minimum) {
+      setState(() {
+        _horizonDraft = null;
+      });
+      showStillSnack(
+        context,
+        'You have already reached this horizon. Raise it to at least '
+        '$minimum years first.',
+      );
+      return;
+    }
+    await _update(settings.copyWith(birthdate: nextBirthdate));
   }
 
   Future<void> _saveHorizon(int value) async {
     final Settings settings = ref.read(settingsProvider);
-    if (value == settings.horizonYears) {
+    final DateTime? birthdate = settings.birthdate;
+    final int minimum = birthdate == null
+        ? Settings.minHorizonYears
+        : LifeMath.minimumHorizonYears(
+            birthdate: birthdate,
+            today: todayDate(),
+          );
+    final int next = value < minimum ? minimum : value;
+    if (next == settings.horizonYears) {
       setState(() {
         _horizonDraft = null;
       });
       return;
     }
     final bool ok = await _update(
-      settings.copyWith(horizonYears: value),
+      settings.copyWith(horizonYears: next),
       resetHorizonDraft: true,
     );
     if (!ok && mounted) {

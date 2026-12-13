@@ -22,6 +22,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   int _index = 0;
+  bool _sidebarCollapsed = false;
   StreamSubscription<void>? _tapSubscription;
 
   static const List<_Destination> _destinations = <_Destination>[
@@ -136,20 +137,65 @@ class _AppShellState extends ConsumerState<AppShell>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             SizedBox(
-              width: 232,
+              width: _sidebarCollapsed ? 76 : 232,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 30, 18, 24),
+                padding: _sidebarCollapsed
+                    ? const EdgeInsets.fromLTRB(12, 30, 12, 24)
+                    : const EdgeInsets.fromLTRB(24, 30, 18, 24),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: _sidebarCollapsed
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
                   children: <Widget>[
-                    const BrandWordmark(size: 20),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Still here. Still counting.',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: palette.muted, fontSize: 11),
-                    ),
-                    const SizedBox(height: 38),
+                    if (_sidebarCollapsed)
+                      Column(
+                        children: <Widget>[
+                          const TallyMark(size: 20),
+                          const SizedBox(height: 14),
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _sidebarCollapsed = false;
+                              });
+                            },
+                            tooltip: 'Expand sidebar',
+                            icon: Icon(
+                              Icons.chevron_right,
+                              color: palette.muted,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: <Widget>[
+                          const BrandWordmark(size: 20),
+                          const Spacer(),
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _sidebarCollapsed = true;
+                              });
+                            },
+                            tooltip: 'Collapse sidebar',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              Icons.chevron_left,
+                              size: 18,
+                              color: palette.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (!_sidebarCollapsed) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Still here. Still counting.',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.muted, fontSize: 11),
+                      ),
+                    ],
+                    SizedBox(height: _sidebarCollapsed ? 26 : 38),
                     for (
                       int index = 0;
                       index < _destinations.length;
@@ -158,19 +204,22 @@ class _AppShellState extends ConsumerState<AppShell>
                       _SidebarItem(
                         destination: _destinations[index],
                         selected: _index == index,
+                        collapsed: _sidebarCollapsed,
                         onTap: () => _select(index),
                       ),
                     const Spacer(),
-                    Hairline(),
-                    const SizedBox(height: 14),
-                    Text(
-                      'A memento mori for ordinary days.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.muted,
-                        fontSize: 10.5,
-                        height: 1.5,
+                    if (!_sidebarCollapsed) ...<Widget>[
+                      Hairline(),
+                      const SizedBox(height: 14),
+                      Text(
+                        'A memento mori for ordinary days.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: palette.muted,
+                          fontSize: 10.5,
+                          height: 1.5,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -198,33 +247,40 @@ class _SidebarItem extends StatelessWidget {
   const _SidebarItem({
     required this.destination,
     required this.selected,
+    required this.collapsed,
     required this.onTap,
   });
 
   final _Destination destination;
   final bool selected;
+  final bool collapsed;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final StillPalette palette = context.still;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: selected ? palette.emberSoft : Colors.transparent,
+    final Widget item = Material(
+      color: selected ? palette.emberSoft : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  selected ? destination.selectedIcon : destination.icon,
-                  size: 19,
-                  color: selected ? palette.ember : palette.muted,
-                ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: collapsed ? 10 : 12,
+            vertical: 11,
+          ),
+          child: Row(
+            mainAxisAlignment: collapsed
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: <Widget>[
+              Icon(
+                selected ? destination.selectedIcon : destination.icon,
+                size: 19,
+                color: selected ? palette.ember : palette.muted,
+              ),
+              if (!collapsed) ...<Widget>[
                 const SizedBox(width: 12),
                 Text(
                   destination.label,
@@ -234,10 +290,16 @@ class _SidebarItem extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: collapsed
+          ? Tooltip(message: destination.label, child: item)
+          : item,
     );
   }
 }
