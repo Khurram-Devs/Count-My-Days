@@ -51,6 +51,7 @@ void main() {
       themeMode: ThemeMode.dark,
       reminderEnabled: true,
       reminderMinutes: 7 * 60 + 30,
+      todayMarksMode: TodayMarksMode.nearest,
       lastBackupAt: DateTime.utc(2026, 12, 1, 9),
     ),
     reflections: <String, Reflection>{'2026-12-09': reflection()},
@@ -86,6 +87,17 @@ void main() {
     test('rejects a file that is not a Stillliving backup', () {
       expect(
         () => BackupCodec.parse('{"app":"other"}'),
+        throwsA(isA<BackupFormatException>()),
+      );
+    });
+
+    test('rejects a horizon below twenty years', () {
+      final String encoded = BackupCodec.encode(
+        snapshot: snapshot,
+        appVersion: '2.0.0+1',
+      ).replaceFirst('"horizonYears": 82', '"horizonYears": 19');
+      expect(
+        () => BackupCodec.parse(encoded),
         throwsA(isA<BackupFormatException>()),
       );
     });

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/still_palette.dart';
 
-/// The Stillliving mark: three ink L strokes counted by one ember slash.
+/// The Stillliving mark: three ink tally strokes counted by one ember slash.
 class TallyMark extends StatelessWidget {
   const TallyMark({
     super.key,
@@ -63,11 +63,6 @@ class _TallyPainter extends CustomPainter {
       canvas.drawLine(
         Offset(x * unit, 21 * unit),
         Offset(x * unit, 72 * unit),
-        inkPaint,
-      );
-      canvas.drawLine(
-        Offset(x * unit, 72 * unit),
-        Offset((x + 13) * unit, 72 * unit),
         inkPaint,
       );
     }

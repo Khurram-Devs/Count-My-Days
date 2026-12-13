@@ -32,7 +32,7 @@ class StilllivingWidgetProvider : HomeWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.stillliving_widget)
             if (stats == null) {
-                views.setTextViewText(R.id.widget_days, "—")
+                views.setTextViewText(R.id.widget_days, "-")
                 views.setTextViewText(
                     R.id.widget_caption,
                     if (ready) "Set your birthdate in Stillliving" else "Open Stillliving to begin",

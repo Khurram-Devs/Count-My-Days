@@ -28,11 +28,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final StillPalette palette = context.still;
-    final int horizon = _horizon.round();
-    final LifeStats? preview = _birthdate == null
+    final DateTime? birthdate = _birthdate;
+    final int minimumHorizon = birthdate == null
+        ? Settings.minHorizonYears
+        : LifeMath.minimumHorizonYears(
+            birthdate: birthdate,
+            today: todayDate(),
+          );
+    final int horizon = _horizon
+        .round()
+        .clamp(minimumHorizon, Settings.maxHorizonYears)
+        .toInt();
+    final LifeStats? preview = birthdate == null
         ? null
         : LifeMath.compute(
-            birthdate: _birthdate!,
+            birthdate: birthdate,
             horizonYears: horizon,
             today: todayDate(),
           );
@@ -120,7 +130,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Text(
             'Stillliving is a memento mori for ordinary days. One square for '
             'every week, one line for the days that counted. No streaks, no '
-            'scores — just a clear view of a finite, precious life.',
+            'scores. Just a clear view of a finite, precious life.',
             style: Theme.of(context).textTheme.bodyLarge
                 ?.copyWith(color: palette.muted, height: 1.65),
           ),
@@ -154,6 +164,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     required LifeStats? preview,
     required int horizon,
   }) {
+    final DateTime? birthdate = _birthdate;
+    final int minimumHorizon = birthdate == null
+        ? Settings.minHorizonYears
+        : LifeMath.minimumHorizonYears(
+            birthdate: birthdate,
+            today: todayDate(),
+          );
     return Column(
       key: const ValueKey<String>('details'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -243,19 +260,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
         const SizedBox(height: 6),
         Slider(
-          value: _horizon,
-          min: Settings.minHorizonYears.toDouble(),
+          value: horizon.toDouble(),
+          min: minimumHorizon.toDouble(),
           max: Settings.maxHorizonYears.toDouble(),
-          divisions: Settings.maxHorizonYears - Settings.minHorizonYears,
+          divisions: Settings.maxHorizonYears - minimumHorizon,
           label: '$horizon',
-          onChanged: (double value) {
-            setState(() {
-              _horizon = value;
-            });
-          },
+          onChanged: birthdate == null
+              ? null
+              : (double value) {
+                  setState(() {
+                    _horizon = value;
+                  });
+                },
         ),
         Text(
-          'Most people start with 75. Raise it if you intend to stay longer.',
+          birthdate == null
+              ? 'Choose a birthdate first.'
+              : 'Most people start with 75. Raise it if you intend to stay '
+                    'longer.',
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: palette.muted),
         ),
@@ -346,8 +368,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (picked == null) {
       return;
     }
+    final DateTime nextBirthdate = dateOnly(picked);
+    final int minimum = LifeMath.minimumHorizonYears(
+      birthdate: nextBirthdate,
+      today: todayDate(),
+    );
     setState(() {
-      _birthdate = dateOnly(picked);
+      _birthdate = nextBirthdate;
+      if (_horizon < minimum) {
+        _horizon = minimum.toDouble();
+      }
     });
   }
 
@@ -356,16 +386,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (birthdate == null) {
       return;
     }
+    final int minimum = LifeMath.minimumHorizonYears(
+      birthdate: birthdate,
+      today: todayDate(),
+    );
+    final int horizon = _horizon
+        .round()
+        .clamp(minimum, Settings.maxHorizonYears)
+        .toInt();
     setState(() {
       _saving = true;
     });
     try {
       await ref
           .read(appDataProvider.notifier)
-          .completeOnboarding(
-            birthdate: birthdate,
-            horizonYears: _horizon.round(),
-          );
+          .completeOnboarding(birthdate: birthdate, horizonYears: horizon);
     } on Object {
       if (!mounted) {
         return;

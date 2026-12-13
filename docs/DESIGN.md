@@ -10,7 +10,7 @@ Stillliving should feel like a well-made book left open on a quiet table: warm p
 
 **Supporting line:** A quiet view of your life in weeks.
 
-**Mark:** The three Ls become three tally strokes on paper, crossed by one ember diagonal: a completed count, a day marked, a life still going. The same source is used for the app icon, Android adaptive/monochrome icon, splash, favicon, and desktop icons.
+**Mark:** The three Ls become three plain vertical tally strokes on paper, crossed by one ember diagonal: a completed count, a day marked, a life still going. The same source is used for the app icon, Android adaptive/monochrome icon, splash, favicon, and desktop icons.
 
 **Voice:** Calm, direct, never guilt-tripping. No exclamation marks, productivity jargon, streak pressure, or “crush your goals.” State the math honestly, then offer one humane action.
 
@@ -55,8 +55,8 @@ Gold is deliberately restricted to dots, rings, and large non-text indicators in
 
 Both typefaces are bundled variable TTFs with their OFL licence files; nothing is fetched at runtime.
 
-- **Fraunces** — display serif. Hero numbers, headlines, pull quotes, the wordmark. Weight axis 400–600, slightly negative tracking at display sizes.
-- **Instrument Sans** — UI grotesk. Labels, forms, navigation, body copy, buttons. 400–600.
+- **Fraunces**: display serif. Hero numbers, headlines, pull quotes, the wordmark. Weight axis 400–600, slightly negative tracking at display sizes.
+- **Instrument Sans**: UI grotesk. Labels, forms, navigation, body copy, buttons. 400–600.
 
 The theme maps:
 
@@ -99,7 +99,7 @@ Content widths:
 Two quiet steps, no carousel:
 
 1. “Still here. Still counting.” + a short explanation and **Begin**.
-2. Birthdate, horizon slider (1–150, default 75), live day preview, **Begin counting**.
+2. Birthdate, horizon slider (20–150, default 75), live day preview, **Begin counting**. The slider stays disabled until a birthdate exists, and its floor rises to the next birthday once the person is older than 20.
 
 The horizon note is explicit: *“A horizon, not a prediction.”* No permissions are requested during onboarding.
 
@@ -113,12 +113,16 @@ The emotional centre of the app.
 4. Week strip: day initials, dates, ember ring for today, moss fill for counted days, gold dot for notes/milestones. Tapping a past or present day opens the editor.
 5. Reflection card: prompt, saved note, labelled mood, counted state, edit action.
 6. Stats row (age, weeks lived, days to birthday) opening “Life in numbers.”
-7. Next milestone card, or a calm empty state.
+7. “Remembered”: the nearest (or a stable daily random) mark behind and milestone ahead, with relative-day copy. The whole card disappears when neither exists.
 8. Past-horizon state: honest copy and a direct action to raise the horizon.
 
 ### Life
 
-“One square, one week.” 52 columns, one row per year, decade labels in the gutter. Lived weeks in ink, current week in ember, future weeks as hairlines, milestones as gold dots. Weeks / Years / Months segmented views. Hovering gives a quiet week caption; tapping opens a week sheet with dates, reflections, milestones, and a route into the year. The grid carries a screen-reader summary plus year chips, because 5–17 px cells are not accessible touch targets on their own.
+“One square, one day.” The Days view fits one square per day for the whole horizon into the available window, with no page scroll. Hovering enlarges a day and reads out its date, age, mark, mood, note, and milestone; tapping a past or present day opens the editor.
+
+The Weeks view keeps 52 columns, one row per year, decade labels in the gutter. Lived weeks in ink, current week in ember, future weeks as hairlines, milestones as gold dots. It keeps legible squares and scrolls inside the page. Days / Weeks / Years / Months segmented views share one legend that changes with the active view. Hovering gives a quiet caption; tapping opens a week sheet with dates, reflections, milestones, and a route into the year.
+
+The Months view shows 13 cards per life year so the birthday-to-birthday range is fully covered, with the partial first and last months clipped to the in-year days. On desktop, the sidebar collapses to an icon rail for more grid room. The week grid carries a screen-reader summary, because 5–17 px cells are not accessible touch targets on their own.
 
 ### Milestones
 
@@ -128,7 +132,8 @@ Timeline grouped into **Ahead** and **Behind**, with date blocks, a hairline spi
 
 Grouped, hairline-separated sections:
 
-- **You:** birthdate, horizon
+- **You:** birthdate, horizon (disabled until a birthdate exists)
+- **Today:** nearest or random marks and milestones
 - **Appearance:** system/light/dark, week start
 - **Reminders:** platform-aware copy, permission state, time
 - **Your data:** export, import, counts, last backup
@@ -139,14 +144,14 @@ Destructive actions always confirm and never silently remove reflections or mile
 
 ## Components
 
-- **PaperCard** — surface fill, 1 px hairline, 16 px radius, no shadow.
-- **SectionLabel** — uppercase Instrument Sans, muted, 1.3 tracking.
-- **Hairline** — one-pixel divider using the palette token.
-- **BrandWordmark / TallyMark** — three tally strokes and ember slash; never redrawn ad hoc in features.
-- **FilledButton** — ember fill, on-ember text, 10 px radius, 48 px minimum height.
-- **OutlinedButton** — hairline border, ink text.
-- **SegmentedButton** — system/light/dark and week start.
-- **Dialogs and sheets** — paper background, no elevation, 16–20 px top radii, drag affordance on mobile.
+- **PaperCard**: surface fill, 1 px hairline, 16 px radius, no shadow.
+- **SectionLabel**: uppercase Instrument Sans, muted, 1.3 tracking.
+- **Hairline**: one-pixel divider using the palette token.
+- **BrandWordmark / TallyMark**: three tally strokes and ember slash; never redrawn ad hoc in features.
+- **FilledButton**: ember fill, on-ember text, 10 px radius, 48 px minimum height.
+- **OutlinedButton**: hairline border, ink text.
+- **SegmentedButton**: system/light/dark, week start, and Today marks.
+- **Dialogs and sheets**: paper background, no elevation, 16–20 px top radii, drag affordance on mobile.
 
 ## Motion
 

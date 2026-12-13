@@ -96,7 +96,7 @@ Derived providers keep widgets simple:
 
 - `settingsProvider`, `reflectionsProvider`, `milestonesProvider`
 - `lifeStatsProvider` → `LifeStats?` from `LifeMath.compute`
-- `nextMilestoneProvider` → next milestone on or after today
+- `todayMomentsProvider` → nearest or stable daily-random mark behind and milestone ahead
 - `todayProvider` → refreshes just after local midnight and on app resume
 
 `TodayController` schedules a one-shot timer for the next local midnight. `AppShell` also refreshes it on `AppLifecycleState.resumed`, so a device left asleep overnight never shows stale counts.
@@ -105,7 +105,7 @@ Derived providers keep widgets simple:
 
 | Record | Fields |
 | --- | --- |
-| Settings | `birthdate`, `horizonYears` (1–150), `weekStart`, `themeMode`, `reminderEnabled`, `reminderMinutes`, `lastBackupAt` |
+| Settings | `birthdate`, `horizonYears` (20–150), `weekStart`, `themeMode`, `reminderEnabled`, `reminderMinutes`, `todayMarksMode`, `lastBackupAt` |
 | Reflection | `date` (`yyyy-MM-dd`, record key), `note`, `mood` (1–5), `counted`, `updatedAt` |
 | Milestone | `id`, `title`, `date`, `kind`, `note`, `createdAt`, `updatedAt` |
 | Backup document | `app: "stillliving"`, `schemaVersion: 1`, `exportedAt`, `appVersion`, settings, reflections, milestones |
@@ -182,10 +182,10 @@ Each feature applies its own `PageContainer` max width (Today 1120, Settings 860
 
 ## Testing
 
-- `test/life_math_test.dart` — pure date arithmetic.
-- `test/backup_codec_test.dart` — encode/parse/validate/merge round trips.
-- `test/app_widget_test.dart` — onboarding and Today smoke tests with an in-memory repository.
-- `test/support/fakes.dart` — no-op reminder and widget services.
+- `test/life_math_test.dart`: pure date arithmetic.
+- `test/backup_codec_test.dart`: encode/parse/validate/merge round trips.
+- `test/app_widget_test.dart`: onboarding and Today smoke tests with an in-memory repository.
+- `test/support/fakes.dart`: no-op reminder and widget services.
 
 Tests never touch platform plugins or the real database.
 

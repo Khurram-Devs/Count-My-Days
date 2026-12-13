@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/date/dates.dart';
@@ -68,17 +70,106 @@ final Provider<LifeStats?> lifeStatsProvider = Provider<LifeStats?>((Ref ref) {
   );
 });
 
-/// The next milestone on or after today, or null when none is ahead.
-final Provider<Milestone?> nextMilestoneProvider = Provider<Milestone?>((
+/// One remembered moment on Today: either a marked day or a milestone.
+class RememberedMoment {
+  const RememberedMoment({
+    required this.date,
+    required this.title,
+    required this.isMilestone,
+    required this.detail,
+    this.milestone,
+    this.reflection,
+  });
+
+  final DateTime date;
+  final String title;
+  final bool isMilestone;
+  final String detail;
+  final Milestone? milestone;
+  final Reflection? reflection;
+}
+
+/// The pair of moments Today remembers. Either side may be absent.
+class TodayMoments {
+  const TodayMoments({this.behind, this.ahead});
+
+  final RememberedMoment? behind;
+  final RememberedMoment? ahead;
+
+  bool get isEmpty => behind == null && ahead == null;
+}
+
+/// The nearest or a stable random mark behind, and the nearest or a stable
+/// random milestone ahead. Random choices change once a day, not on rebuild.
+final Provider<TodayMoments> todayMomentsProvider = Provider<TodayMoments>((
   Ref ref,
 ) {
   final DateTime today = ref.watch(todayProvider);
-  for (final Milestone milestone in ref.watch(milestonesProvider)) {
-    if (!milestone.date.isBefore(today)) {
-      return milestone;
+  final TodayMarksMode mode = ref.watch(settingsProvider).todayMarksMode;
+  final Map<String, Reflection> reflections = ref.watch(reflectionsProvider);
+  final List<Milestone> milestones = ref.watch(milestonesProvider);
+
+  final List<RememberedMoment> marksBehind = <RememberedMoment>[
+    for (final Reflection reflection in reflections.values)
+      if (parseDateKey(reflection.date).isBefore(today) &&
+          (reflection.counted ||
+              reflection.note.trim().isNotEmpty ||
+              reflection.mood != null))
+        RememberedMoment(
+          date: parseDateKey(reflection.date),
+          title: reflection.note.trim().isNotEmpty
+              ? reflection.note.trim()
+              : reflection.counted
+              ? 'A day marked'
+              : 'A day felt',
+          isMilestone: false,
+          detail: reflection.counted ? 'Counted' : 'A note',
+          reflection: reflection,
+        ),
+  ]..sort((RememberedMoment a, RememberedMoment b) => b.date.compareTo(a.date));
+
+  final List<RememberedMoment> milestonesBehind = <RememberedMoment>[
+    for (final Milestone milestone in milestones)
+      if (milestone.date.isBefore(today))
+        RememberedMoment(
+          date: milestone.date,
+          title: milestone.title,
+          isMilestone: true,
+          detail: milestone.kind.label,
+          milestone: milestone,
+        ),
+  ]..sort((RememberedMoment a, RememberedMoment b) => b.date.compareTo(a.date));
+
+  // Prefer a marked day behind. Past milestones are the fallback when no day
+  // has been marked yet.
+  final List<RememberedMoment> behind = marksBehind.isNotEmpty
+      ? marksBehind
+      : milestonesBehind;
+
+  final List<RememberedMoment> ahead = <RememberedMoment>[
+    for (final Milestone milestone in milestones)
+      if (!milestone.date.isBefore(today))
+        RememberedMoment(
+          date: milestone.date,
+          title: milestone.title,
+          isMilestone: true,
+          detail: milestone.kind.label,
+          milestone: milestone,
+        ),
+  ]..sort((RememberedMoment a, RememberedMoment b) => a.date.compareTo(b.date));
+
+  final int seed = today.year * 10000 + today.month * 100 + today.day;
+  RememberedMoment? pick(List<RememberedMoment> items, int slot) {
+    if (items.isEmpty) {
+      return null;
     }
+    if (mode == TodayMarksMode.nearest) {
+      return items.first;
+    }
+    return items[Random(seed + slot).nextInt(items.length)];
   }
-  return null;
+
+  return TodayMoments(behind: pick(behind, 1), ahead: pick(ahead, 2));
 });
 
 class AppDataController extends Notifier<AppSnapshot> {

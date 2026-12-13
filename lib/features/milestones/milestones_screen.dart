@@ -62,7 +62,7 @@ class MilestonesScreen extends ConsumerWidget {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 540),
                         child: Text(
-                          'Not achievements. Just days that mean something — '
+                          'Not achievements. Just days that mean something: '
                           'beginnings, endings, and the quiet turning points '
                           'between them.',
                           style: Theme.of(context).textTheme.bodyMedium

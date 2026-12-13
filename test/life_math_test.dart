@@ -29,14 +29,14 @@ void main() {
     test('clamps a leap-day horizon and birthday to February 28', () {
       final LifeStats stats = LifeMath.compute(
         birthdate: DateTime.utc(2000, 2, 29),
-        horizonYears: 1,
+        horizonYears: 20,
         today: DateTime.utc(2001, 2, 27),
       );
 
-      expect(stats.endDate, DateTime.utc(2001, 2, 28));
-      expect(stats.totalDays, 365);
+      expect(stats.endDate, DateTime.utc(2020, 2, 29));
+      expect(stats.totalDays, 7305);
       expect(stats.daysLived, 364);
-      expect(stats.daysRemaining, 1);
+      expect(stats.daysRemaining, 6941);
       expect(stats.nextBirthday, DateTime.utc(2001, 2, 28));
       expect(stats.daysUntilNextBirthday, 1);
       expect(stats.ageYears, 0);
@@ -55,6 +55,43 @@ void main() {
       expect(stats.daysRemaining, 0);
       expect(stats.daysLived, stats.totalDays);
       expect(stats.progress, 1);
+    });
+
+    test('keeps the minimum horizon at twenty for the young', () {
+      expect(
+        LifeMath.minimumHorizonYears(
+          birthdate: DateTime.utc(2016, 1, 1),
+          today: DateTime.utc(2026, 1, 1),
+        ),
+        20,
+      );
+    });
+
+    test('raises the minimum horizon past the next birthday', () {
+      expect(
+        LifeMath.minimumHorizonYears(
+          birthdate: DateTime.utc(1980, 12, 12),
+          today: DateTime.utc(2026, 12, 12),
+        ),
+        47,
+      );
+      expect(
+        LifeMath.minimumHorizonYears(
+          birthdate: DateTime.utc(1980, 12, 12),
+          today: DateTime.utc(2026, 12, 11),
+        ),
+        46,
+      );
+    });
+
+    test('caps the minimum horizon at the maximum', () {
+      expect(
+        LifeMath.minimumHorizonYears(
+          birthdate: DateTime.utc(1800, 1, 1),
+          today: DateTime.utc(2026, 1, 1),
+        ),
+        150,
+      );
     });
 
     test('is stable for a date before birth', () {
@@ -101,6 +138,34 @@ void main() {
       );
       expect(year.start, DateTime.utc(2001, 2, 28));
       expect(year.end, DateTime.utc(2002, 2, 27));
+    });
+
+    test('thirteen month cards cover a full life year', () {
+      final DateTime birthdate = DateTime.utc(2026, 5, 12);
+      final ({DateTime start, DateTime end}) range = LifeMath.lifeYearRange(
+        birthdate,
+        0,
+      );
+      final DateTime firstMonth = DateTime.utc(
+        range.start.year,
+        range.start.month,
+        1,
+      );
+      final DateTime lastMonth = addMonthsClamped(firstMonth, 12);
+      final DateTime lastDay = DateTime.utc(
+        lastMonth.year,
+        lastMonth.month,
+        daysInMonth(lastMonth.year, lastMonth.month),
+      );
+      expect(lastDay.isBefore(range.end), isFalse);
+
+      final DateTime twelfth = addMonthsClamped(firstMonth, 11);
+      final DateTime twelfthEnd = DateTime.utc(
+        twelfth.year,
+        twelfth.month,
+        daysInMonth(twelfth.year, twelfth.month),
+      );
+      expect(twelfthEnd.isBefore(range.end), isTrue);
     });
 
     test('starts weeks on the requested day', () {

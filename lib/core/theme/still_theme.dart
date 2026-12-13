@@ -109,6 +109,28 @@ abstract final class StillTheme {
           highlightColor: palette.emberSoft,
         ),
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith<Color?>((
+            Set<WidgetState> states,
+          ) {
+            return states.contains(WidgetState.selected)
+                ? palette.emberSoft
+                : Colors.transparent;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith<Color?>((
+            Set<WidgetState> states,
+          ) {
+            return states.contains(WidgetState.selected)
+                ? palette.ember
+                : palette.ink;
+          }),
+          side: WidgetStatePropertyAll<BorderSide>(
+            BorderSide(color: palette.hairline),
+          ),
+          textStyle: WidgetStatePropertyAll<TextStyle?>(textTheme.labelMedium),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.surface,
