@@ -160,10 +160,10 @@ Transitions are short fades and 8–12 px translations. Progress bars animate on
 | --- | --- | --- | --- | --- |
 | Android 7.0+ (API 24) | Yes | Inexact local notifications | Yes, 4×2 cells | Debug-signed release APK |
 | Windows 10/11 x64 | Yes | 30-day toast queue | No | Portable x64 zip |
-| iOS | Yes | Local notifications | No | Unsigned app zip |
-| macOS | Yes | Local notifications | No | Unsigned app zip |
+| iOS | Yes | Local notifications | No | Unsigned IPA |
+| macOS | Yes | Local notifications | No | Unsigned arm64 app zip |
 | Linux x64 | Yes | While the app is running | No | Portable x64 tar.gz |
-| Web | Yes | In-app nudge only | No | Static web zip |
+| Web | Yes | In-app nudge only | No | Static web build (`stillliving-web`) |
 
 Limitations are stated in the product as well as here:
 
@@ -171,7 +171,7 @@ Limitations are stated in the product as well as here:
 - **Windows** schedules one-off toasts roughly 30 days ahead; the queue is renewed whenever the app opens or resumes.
 - **Linux** scheduled notifications depend on the app process staying alive.
 - **iOS and macOS widgets** are out of scope for this release.
-- **Native artifacts from CI are compile verification, not signed store releases.** Android release APKs use the debug signing key. The iOS app is unsigned. The macOS app is not notarized.
+- **Native artifacts from CI are compile verification, not signed store releases.** Android release APKs use the debug signing key. The iOS app and IPA are unsigned. The macOS app is not notarized.
 
 ## Getting started
 
@@ -410,17 +410,35 @@ The widget is a 4×2 RemoteViews layout with a 250 dp minimum width, a 90 dp min
 
 ## Builds and CI
 
-`.github/workflows/build.yml` pins Flutter **3.50.2**, Java **17** for Android, and runs on pushes to `main` and `feat/stillliving-makeover`, on pull requests, and on manual dispatch.
+`.github/workflows/build.yml` pins Flutter **3.50.2**, Java **17** for Android, and runs on pushes to `main` and `feat/stillliving-makeover`, on `v*` tags, on pull requests, and on manual dispatch.
 
-- **Quality:** format check (`dart format --output=none --set-exit-if-changed lib test`), `flutter analyze --fatal-infos`, `flutter test`, and a release web build.
-- **Android APK:** release build, debug-signed, uploaded as `stillliving-android-apk`.
+- **Tests:** format check (`dart format --output=none --set-exit-if-changed lib test`), `flutter analyze --fatal-infos`, and `flutter test`, run on Linux, Windows, and macOS.
+- **Web:** release web build, uploaded as the `stillliving-web` artifact.
+- **Android APK:** release build, debug-signed, staged as `stillliving-android.apk` in the `stillliving-android-apk` artifact.
 - **Windows x64:** release build packaged as `stillliving-windows-x64.zip`.
 - **Linux x64:** release bundle packaged as `stillliving-linux-x64.tar.gz`.
-- **macOS:** release app packaged as `stillliving-macos.zip` (unsigned, not notarized).
-- **iOS:** release build with `--no-codesign`, packaged as `stillliving-ios-unsigned.zip`.
-- **Web:** uploaded as `stillliving-web`.
+- **macOS:** release app packaged as `stillliving-macos-<arch>.zip` (unsigned, not notarized; the hosted runner currently produces `arm64`).
+- **iOS:** release build with `--no-codesign`, packaged as an unsigned IPA at `stillliving-ios-unsigned.ipa`.
 
-Pull requests run the quality job only; native jobs are skipped to conserve CI minutes. Pushes and manual runs build the full matrix. There are no signing secrets, store credentials, publishing steps, or GitHub Pages deployment in the repository.
+Pull requests run the three-platform test matrix and the web build only; native jobs are skipped to conserve CI minutes. Pushes and manual runs build the full matrix. There are no signing secrets, store credentials, or publishing steps beyond the draft release described below.
+
+### Releases
+
+A release is built from a tag or a manual dispatch:
+
+1. Update `version:` in `pubspec.yaml` and commit it.
+2. Either push a tag that matches the base version (for example `v2.0.0` for `2.0.0+1`), or run **Build Stillliving** from the Actions tab with the `tag` input set to the same value. Leaving `tag` empty runs tests and builds without creating a release.
+3. When every build succeeds, the `Draft GitHub Release` job creates (or updates) a **draft** release with generated notes and six versioned assets:
+   - `stillliving-v2.0.0-android.apk`
+   - `stillliving-v2.0.0-ios-unsigned.ipa`
+   - `stillliving-v2.0.0-windows-x64.zip`
+   - `stillliving-v2.0.0-linux-x64.tar.gz`
+   - `stillliving-v2.0.0-macos-arm64.zip`
+   - `stillliving-v2.0.0-web.zip`
+
+Prerelease tags such as `v2.0.0-rc.1` are marked as prereleases and skip the pubspec version match. Review the draft and publish it from the GitHub Releases page. The individual build artifacts are also available from the workflow run.
+
+Because the builds are unsigned, users may need to allow the app through their platform's security prompts: Android installs with an unknown-source warning, macOS requires right-click **Open** or removing the quarantine attribute, and the unsigned iOS IPA needs a sideloading tool.
 
 ## Testing
 
@@ -432,8 +450,9 @@ The suite currently covers:
 
 - `test/life_math_test.dart`: leap years, 29 February, month ends, week starts, age, next birthday, past horizon, and horizon changes.
 - `test/backup_codec_test.dart`: encode, parse, validate, and merge round trips, including malformed documents.
-- `test/app_widget_test.dart`: onboarding and Today smoke tests with an in-memory repository.
-- `test/life_grid_test.dart`: day and week grids fitting the viewport.
+- `test/app_widget_test.dart`: onboarding, Today, Remembered card, and Settings horizon smoke tests with an in-memory repository.
+- `test/life_grid_test.dart`: day viewport fit, week scroll, and 13-month coverage.
+- `test/today_moments_test.dart`: nearest and stable random selection of remembered marks and milestones.
 - `test/support/fakes.dart`: no-op reminder and widget services.
 
 Tests never touch platform plugins or the real database. CI also treats analyzer infos as failures.

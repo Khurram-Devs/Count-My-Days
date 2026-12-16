@@ -5,23 +5,37 @@ on:
     branches:
       - main
       - feat/stillliving-makeover
+    tags:
+      - 'v*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish as a draft (for example v2.0.0). Leave empty to run tests and builds only.'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
   FLUTTER_VERSION: '3.50.2'
 
 jobs:
-  quality:
-    name: Format, analyze, test, web
-    runs-on: ubuntu-latest
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -44,6 +58,23 @@ jobs:
 
       - name: Test
         run: flutter test
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
 
       - name: Build web
         run: flutter build web --release
@@ -82,11 +113,15 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Stage release APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/stillliving-android.apk"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: stillliving-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: stillliving-android.apk
           if-no-files-found: error
 
   windows:
@@ -175,8 +210,8 @@ jobs:
           path: stillliving-linux-x64.tar.gz
           if-no-files-found: error
 
-  macos:
-    name: macOS
+  apple:
+    name: macOS + iOS (unsigned)
     if: github.event_name != 'pull_request'
     runs-on: macos-latest
     steps:
@@ -198,45 +233,109 @@ jobs:
 
       - name: Package macOS application
         run: |
+          arch="$(uname -m)"
+          if [ "$arch" = "arm64" ]; then
+            label="arm64"
+          else
+            label="x64"
+          fi
           cd build/macos/Build/Products/Release
-          ditto -c -k --sequesterRsrc --keepParent Stillliving.app "$GITHUB_WORKSPACE/stillliving-macos.zip"
+          ditto -c -k --sequesterRsrc --keepParent Stillliving.app "$GITHUB_WORKSPACE/stillliving-macos-${label}.zip"
 
       - name: Upload macOS application
         uses: actions/upload-artifact@v4
         with:
           name: stillliving-macos
-          path: stillliving-macos.zip
+          path: stillliving-macos-*.zip
           if-no-files-found: error
-
-  ios:
-    name: iOS (unsigned)
-    if: github.event_name != 'pull_request'
-    runs-on: macos-latest
-    steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Get dependencies
-        run: flutter pub get
 
       - name: Build iOS release without signing
         run: flutter build ios --release --no-codesign
 
-      - name: Package iOS application
+      - name: Package unsigned IPA
         run: |
           cd build/ios/iphoneos
-          ditto -c -k --sequesterRsrc --keepParent Runner.app "$GITHUB_WORKSPACE/stillliving-ios-unsigned.zip"
+          rm -rf Payload
+          mkdir Payload
+          ditto Runner.app Payload/Runner.app
+          ditto -c -k --sequesterRsrc --keepParent Payload "$GITHUB_WORKSPACE/stillliving-ios-unsigned.ipa"
 
       - name: Upload iOS application
         uses: actions/upload-artifact@v4
         with:
           name: stillliving-ios-unsigned
-          path: stillliving-ios-unsigned.zip
+          path: stillliving-ios-unsigned.ipa
           if-no-files-found: error
+
+  release:
+    name: Draft GitHub Release
+    needs:
+      - test
+      - web
+      - android
+      - windows
+      - linux
+      - apple
+    if: |
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+      REF_TYPE: ${{ github.ref_type }}
+      TARGET_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Validate release tag
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' must look like v2.0.0 or v2.0.0-rc.1."
+            exit 1
+          fi
+          pubspec_version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+          pubspec_base="${pubspec_version%%+*}"
+          if [[ "$TAG" != *-* && "$TAG" != "v${pubspec_base}" ]]; then
+            echo "::error::Release tag '$TAG' does not match pubspec version '$pubspec_version'."
+            exit 1
+          fi
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          pattern: stillliving-*
+
+      - name: Stage release assets
+        run: |
+          mkdir -p release
+          cp downloads/stillliving-android-apk/stillliving-android.apk "release/stillliving-${TAG}-android.apk"
+          cp downloads/stillliving-ios-unsigned/stillliving-ios-unsigned.ipa "release/stillliving-${TAG}-ios-unsigned.ipa"
+          cp downloads/stillliving-windows-x64/stillliving-windows-x64.zip "release/stillliving-${TAG}-windows-x64.zip"
+          cp downloads/stillliving-linux-x64/stillliving-linux-x64.tar.gz "release/stillliving-${TAG}-linux-x64.tar.gz"
+          mac_zip="$(find downloads/stillliving-macos -maxdepth 1 -name 'stillliving-macos-*.zip' | head -n 1)"
+          mac_arch="$(basename "$mac_zip" .zip | sed 's/^stillliving-macos-//')"
+          cp "$mac_zip" "release/stillliving-${TAG}-macos-${mac_arch}.zip"
+          (cd downloads/stillliving-web && zip -qry "$GITHUB_WORKSPACE/release/stillliving-${TAG}-web.zip" .)
+          ls -lh release
+
+      - name: Create or update draft release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+            echo "Updated existing release $TAG with fresh assets."
+          else
+            args=(--draft --generate-notes --title "Stillliving $TAG")
+            if [ "$REF_TYPE" != "tag" ]; then
+              args+=(--target "$TARGET_SHA")
+            fi
+            if [[ "$TAG" == *-* ]]; then
+              args+=(--prerelease)
+            fi
+            gh release create "$TAG" "${args[@]}" release/*
+          fi
