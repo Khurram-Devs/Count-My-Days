@@ -184,7 +184,8 @@ Each feature applies its own `PageContainer` max width (Today 1120, Settings 860
 
 - `test/life_math_test.dart`: pure date arithmetic.
 - `test/backup_codec_test.dart`: encode/parse/validate/merge round trips.
-- `test/app_widget_test.dart`: onboarding and Today smoke tests with an in-memory repository.
+- `test/app_widget_test.dart`: onboarding, Today, Remembered card, and Settings horizon smoke tests with an in-memory repository.
+- `test/today_moments_test.dart`: nearest and stable random selection of remembered marks and milestones.
 - `test/support/fakes.dart`: no-op reminder and widget services.
 
 Tests never touch platform plugins or the real database.
@@ -193,12 +194,12 @@ Tests never touch platform plugins or the real database.
 
 `.github/workflows/build.yml` pins Flutter 3.50.2 and runs:
 
-- quality: format check, analyze with `--fatal-infos`, tests, web build
-- Android APK
+- test matrix on Linux, Windows, and macOS: format check, analyze with `--fatal-infos`, tests
+- web release build (`stillliving-web` artifact)
+- Android release APK (debug-signed)
 - Windows x64 zip
 - Linux x64 tar.gz
-- Web zip
-- macOS app zip
-- unsigned iOS app zip
+- macOS app zip, labeled with the runner architecture (`arm64` on the current hosted runner)
+- unsigned iOS IPA (`Payload/Runner.app`)
 
-Pull requests run quality plus web; pushes to `main` and manual runs build the full matrix. No signing secrets or store credentials exist in the repository.
+Pull requests run the test matrix and web build; pushes to `main` and manual runs build the full matrix. On `v*` tags or manual dispatch with a `tag` input, the `release` job downloads every artifact, validates the tag against `pubspec.yaml` for stable tags, names assets with the tag, and creates or updates a draft GitHub Release using a job-scoped `contents: write` token. Prerelease tags are marked as prereleases. No signing secrets or store credentials exist in the repository.
