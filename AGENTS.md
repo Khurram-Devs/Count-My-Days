@@ -1,6 +1,6 @@
 # Stillliving project instructions
 
-Quiet editorial memento-mori app. Flutter 3.50.2 / Dart 3.14.2. Formerly Count My Days; the repo name stays, the product is Stillliving.
+Quiet editorial memento-mori app. Flutter 3.50.2 / Dart 3.14.2. Product and repository name: Stillliving.
 
 ## Commands
 
