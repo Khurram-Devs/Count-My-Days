@@ -4,8 +4,6 @@
 
 Stillliving is a quiet, local-first memento mori: a life calendar that leads with the days you have left, then offers one small, humane action: mark today.
 
-Formerly **Count My Days**. The GitHub repository keeps its old name to preserve links; the app, package, and platform identities are now Stillliving.
-
 ![Stillliving Today screen](docs/screenshots/today-desktop-light.png)
 
 ## Contents
@@ -156,14 +154,14 @@ Transitions are short fades and 8–12 px translations. Progress bars animate on
 
 ## Platform support
 
-| Platform | App | Daily reminders | Home widget | CI artifact |
+| Platform | App | Daily reminders | Home widget | Release asset |
 | --- | --- | --- | --- | --- |
-| Android 7.0+ (API 24) | Yes | Inexact local notifications | Yes, 4×2 cells | Debug-signed release APK |
+| Android 7.0+ (API 24) | Yes | Inexact local notifications | Yes, 4×2 cells | Debug-signed APK |
 | Windows 10/11 x64 | Yes | 30-day toast queue | No | Portable x64 zip |
 | iOS | Yes | Local notifications | No | Unsigned IPA |
 | macOS | Yes | Local notifications | No | Unsigned arm64 app zip |
 | Linux x64 | Yes | While the app is running | No | Portable x64 tar.gz |
-| Web | Yes | In-app nudge only | No | Static web build (`stillliving-web`) |
+| Web | Yes | In-app nudge only | No | Static web zip |
 
 Limitations are stated in the product as well as here:
 
@@ -171,7 +169,7 @@ Limitations are stated in the product as well as here:
 - **Windows** schedules one-off toasts roughly 30 days ahead; the queue is renewed whenever the app opens or resumes.
 - **Linux** scheduled notifications depend on the app process staying alive.
 - **iOS and macOS widgets** are out of scope for this release.
-- **Native artifacts from CI are compile verification, not signed store releases.** Android release APKs use the debug signing key. The iOS app and IPA are unsigned. The macOS app is not notarized.
+- **Release assets are unsigned.** Android APKs use the debug signing key, the iOS IPA is unsigned, the macOS app is not notarized, and the Windows and Linux bundles carry no signatures.
 
 ## Getting started
 
@@ -344,7 +342,7 @@ Exports are plain, unencrypted JSON named `stillliving-backup-YYYY-MM-DD.json`. 
   "app": "stillliving",
   "schemaVersion": 1,
   "exportedAt": "2026-12-10T02:45:01.557Z",
-  "appVersion": "2.0.0+1",
+  "appVersion": "2.0.1+2",
   "settings": {
     "birthdate": "1992-03-14",
     "horizonYears": 75,
@@ -410,35 +408,53 @@ The widget is a 4×2 RemoteViews layout with a 250 dp minimum width, a 90 dp min
 
 ## Builds and CI
 
-`.github/workflows/build.yml` pins Flutter **3.50.2**, Java **17** for Android, and runs on pushes to `main` and `feat/stillliving-makeover`, on `v*` tags, on pull requests, and on manual dispatch.
+`.github/workflows/build.yml` pins Flutter **3.50.2** and Java **17** for Android. It runs only on pull requests and manual dispatch; pushes to `main` and tag creation do not start builds.
 
-- **Tests:** format check (`dart format --output=none --set-exit-if-changed lib test`), `flutter analyze --fatal-infos`, and `flutter test`, run on Linux, Windows, and macOS.
+- **Test matrix:** `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze --fatal-infos`, and `flutter test` on Linux, Windows, and macOS.
 - **Web:** release web build, uploaded as the `stillliving-web` artifact.
 - **Android APK:** release build, debug-signed, staged as `stillliving-android.apk` in the `stillliving-android-apk` artifact.
 - **Windows x64:** release build packaged as `stillliving-windows-x64.zip`.
 - **Linux x64:** release bundle packaged as `stillliving-linux-x64.tar.gz`.
-- **macOS:** release app packaged as `stillliving-macos-<arch>.zip` (unsigned, not notarized; the hosted runner currently produces `arm64`).
-- **iOS:** release build with `--no-codesign`, packaged as an unsigned IPA at `stillliving-ios-unsigned.ipa`.
+- **Apple:** the macOS and unsigned iOS builds share one `macos-latest` runner. macOS is packaged as `stillliving-macos-<arch>.zip` (unsigned, not notarized; the hosted runner produces `arm64`). iOS is built with `--no-codesign` and packaged as an unsigned IPA (`Payload/Runner.app`) at `stillliving-ios-unsigned.ipa`.
 
-Pull requests run the three-platform test matrix and the web build only; native jobs are skipped to conserve CI minutes. Pushes and manual runs build the full matrix. There are no signing secrets, store credentials, or publishing steps beyond the draft release described below.
+Pull requests run only the three-platform test matrix and the web build; native jobs are skipped to conserve CI minutes. Manual runs build the full matrix. There are no signing secrets, store credentials, or store publishing steps.
 
-### Releases
+### Releasing
 
-A release is built from a tag or a manual dispatch:
+Releases are built only by manual dispatch, so publishing a release or pushing a tag never starts a build:
 
-1. Update `version:` in `pubspec.yaml` and commit it.
-2. Either push a tag that matches the base version (for example `v2.0.0` for `2.0.0+1`), or run **Build Stillliving** from the Actions tab with the `tag` input set to the same value. Leaving `tag` empty runs tests and builds without creating a release.
-3. When every build succeeds, the `Draft GitHub Release` job creates (or updates) a **draft** release with generated notes and six versioned assets:
-   - `stillliving-v2.0.0-android.apk`
-   - `stillliving-v2.0.0-ios-unsigned.ipa`
-   - `stillliving-v2.0.0-windows-x64.zip`
-   - `stillliving-v2.0.0-linux-x64.tar.gz`
-   - `stillliving-v2.0.0-macos-arm64.zip`
-   - `stillliving-v2.0.0-web.zip`
+1. Update `version:` in `pubspec.yaml` (for example `2.0.1+2`) and commit it to `main`.
+2. Open **Actions → Build Stillliving → Run workflow**, choose `main`, and enter the release version in the `tag` input. Either `v2.0.1` or the full `v2.0.1+2` works; the `+build` suffix is stripped before validation. From the command line:
 
-Prerelease tags such as `v2.0.0-rc.1` are marked as prereleases and skip the pubspec version match. Review the draft and publish it from the GitHub Releases page. The individual build artifacts are also available from the workflow run.
+   ```bash
+   gh workflow run build.yml --repo Khurram-Devs/Stillliving --ref main -f tag=v2.0.1
+   ```
 
-Because the builds are unsigned, users may need to allow the app through their platform's security prompts: Android installs with an unknown-source warning, macOS requires right-click **Open** or removing the quarantine attribute, and the unsigned iOS IPA needs a sideloading tool.
+   Leave `tag` empty to build the full matrix without creating a release.
+3. Stable tags must match the base version in `pubspec.yaml`. Prerelease tags such as `v2.0.1-rc.1` skip the version match and are marked as prereleases.
+4. When every job succeeds, `Draft GitHub Release` creates a **draft** release with generated notes and six versioned assets:
+   - `stillliving-v2.0.1-android.apk`
+   - `stillliving-v2.0.1-ios-unsigned.ipa`
+   - `stillliving-v2.0.1-windows-x64.zip`
+   - `stillliving-v2.0.1-linux-x64.tar.gz`
+   - `stillliving-v2.0.1-macos-arm64.zip`
+   - `stillliving-v2.0.1-web.zip`
+5. Review the draft on the Releases page and publish it. The tag is created when the draft is published; because the workflow has no `push` trigger, this does not start another run. Re-running the dispatch with the same tag uploads fresh assets to the existing release in place.
+
+The individual build artifacts are also available from the workflow run.
+
+### Installing release assets
+
+The builds are unsigned, so each platform shows a security prompt or needs a workaround:
+
+| Asset | How to install |
+| --- | --- |
+| Android APK | Allow installs from unknown sources when prompted. |
+| Windows x64 zip | Extract the zip and run `stillliving.exe`. SmartScreen may warn; choose **More info** then **Run anyway**. |
+| macOS arm64 zip | Unzip, then right-click `Stillliving.app` and choose **Open**, or run `xattr -dr com.apple.quarantine Stillliving.app`. Built for Apple Silicon. |
+| Linux x64 tar.gz | Extract, then run `./bundle/stillliving`. GTK 3 and the usual desktop libraries are required. |
+| iOS unsigned IPA | Cannot install directly. Use a sideloading tool such as AltStore or Sideloadly with your own Apple ID. |
+| Web zip | Unzip and serve the folder over HTTP or HTTPS; opening `index.html` directly from disk will not work. |
 
 ## Testing
 
@@ -455,7 +471,7 @@ The suite currently covers:
 - `test/today_moments_test.dart`: nearest and stable random selection of remembered marks and milestones.
 - `test/support/fakes.dart`: no-op reminder and widget services.
 
-Tests never touch platform plugins or the real database. CI also treats analyzer infos as failures.
+Tests never touch platform plugins or the real database. CI runs the same format, analyze, and test commands on Linux, Windows, and macOS, and treats analyzer infos as failures.
 
 ## Project structure
 
@@ -492,7 +508,7 @@ tool/
 
 **Android build stops at Gradle validation.** Flutter 3.50 requires Gradle 9.3.1 or newer. The wrapper is pinned to 9.5.0 and AGP to 9.3.1; update both together rather than bypassing the check with `--android-skip-build-dependency-validation`.
 
-**Android release build uses a debug key.** That is intentional for CI verification. Add a real signing config before distributing.
+**Android release build uses a debug key.** That is intentional for these unsigned release assets. Add a real signing config before distributing through a store.
 
 **Web data disappeared.** Browser storage was cleared. IndexedDB is the only web store; export backups regularly.
 
@@ -524,7 +540,7 @@ Possible future work, not committed to this release:
 
 | Item | Value |
 | --- | --- |
-| Version | **2.0.0+1** |
+| Version | **2.0.1+2** |
 | Product name | Stillliving |
 | Tagline | Still here. Still counting. |
 | Application ID | `io.github.khurramdevs.stillliving` |

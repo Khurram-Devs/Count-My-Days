@@ -1,17 +1,11 @@
 name: Build Stillliving
 
 on:
-  push:
-    branches:
-      - main
-      - feat/stillliving-makeover
-    tags:
-      - 'v*'
   pull_request:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish as a draft (for example v2.0.0). Leave empty to run tests and builds only.'
+        description: 'Release tag or full version to publish as a draft (for example v2.0.1 or v2.0.1+2). Leave empty to build without creating a release.'
         required: false
         type: string
 
@@ -19,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: build-${{ github.ref }}-${{ github.event.inputs.tag || 'default' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FLUTTER_VERSION: '3.50.2'
@@ -276,17 +270,14 @@ jobs:
       - windows
       - linux
       - apple
-    if: |
-      (github.event_name == 'push' && github.ref_type == 'tag') ||
-      (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+    if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-      REF_TYPE: ${{ github.ref_type }}
+      TAG_INPUT: ${{ inputs.tag }}
       TARGET_SHA: ${{ github.sha }}
     steps:
       - name: Checkout project
@@ -294,16 +285,19 @@ jobs:
 
       - name: Validate release tag
         run: |
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Release tag '$TAG' must look like v2.0.0 or v2.0.0-rc.1."
+          raw="$(printf '%s' "$TAG_INPUT" | tr -d '[:space:]')"
+          tag="${raw%%+*}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG_INPUT' must look like v2.0.1, v2.0.1+2, or v2.0.1-rc.1."
             exit 1
           fi
           pubspec_version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
           pubspec_base="${pubspec_version%%+*}"
-          if [[ "$TAG" != *-* && "$TAG" != "v${pubspec_base}" ]]; then
-            echo "::error::Release tag '$TAG' does not match pubspec version '$pubspec_version'."
+          if [[ "$tag" != *-* && "$tag" != "v${pubspec_base}" ]]; then
+            echo "::error::Release tag '$tag' does not match pubspec version '$pubspec_version'."
             exit 1
           fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4
@@ -330,10 +324,7 @@ jobs:
             gh release upload "$TAG" release/* --clobber
             echo "Updated existing release $TAG with fresh assets."
           else
-            args=(--draft --generate-notes --title "Stillliving $TAG")
-            if [ "$REF_TYPE" != "tag" ]; then
-              args+=(--target "$TARGET_SHA")
-            fi
+            args=(--draft --generate-notes --title "Stillliving $TAG" --target "$TARGET_SHA")
             if [[ "$TAG" == *-* ]]; then
               args+=(--prerelease)
             fi

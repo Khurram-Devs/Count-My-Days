@@ -192,14 +192,13 @@ Tests never touch platform plugins or the real database.
 
 ## CI
 
-`.github/workflows/build.yml` pins Flutter 3.50.2 and runs:
+`.github/workflows/build.yml` pins Flutter 3.50.2 and runs only on pull requests and manual dispatch. Pushes to `main` and tag creation do not start builds.
 
 - test matrix on Linux, Windows, and macOS: format check, analyze with `--fatal-infos`, tests
 - web release build (`stillliving-web` artifact)
 - Android release APK (debug-signed)
 - Windows x64 zip
 - Linux x64 tar.gz
-- macOS app zip, labeled with the runner architecture (`arm64` on the current hosted runner)
-- unsigned iOS IPA (`Payload/Runner.app`)
+- macOS + unsigned iOS on one `macos-latest` runner: macOS app zip labeled with the runner architecture (`arm64` on the current hosted runner), and an unsigned IPA built from `Payload/Runner.app`
 
-Pull requests run the test matrix and web build; pushes to `main` and manual runs build the full matrix. On `v*` tags or manual dispatch with a `tag` input, the `release` job downloads every artifact, validates the tag against `pubspec.yaml` for stable tags, names assets with the tag, and creates or updates a draft GitHub Release using a job-scoped `contents: write` token. Prerelease tags are marked as prereleases. No signing secrets or store credentials exist in the repository.
+Pull requests run the test matrix and web build; manual dispatch builds the full matrix. A manual dispatch with a `tag` input strips an optional `+build` suffix, validates the tag against `pubspec.yaml` for stable tags, and marks prerelease tags as prereleases. The `release` job downloads every artifact, names assets with the tag, and creates or updates a draft GitHub Release using a job-scoped `contents: write` token. Because there is no `push` trigger, publishing the draft and creating its tag does not start another run. No signing secrets or store credentials exist in the repository.
