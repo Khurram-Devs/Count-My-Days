@@ -1,0 +1,87 @@
+Stillliving Source-Available License 1.0
+
+Copyright (c) 2026 Khurram-Devs. All rights reserved.
+
+This is not an open-source license. No rights are granted except those expressly stated below.
+
+1. Definitions
+
+"Software" means the Stillliving application, its source code, object code, builds, releases, documentation, and other material in this repository, excluding third-party components that carry their own licenses.
+
+"Brand Assets" means the Stillliving name, wordmark, logo, icons, splash screens, screenshots, and visual identity.
+
+"Official Releases" means builds and source code distributed by Khurram-Devs through the official repository or release page.
+
+"Contribution" means any code, documentation, design, or other material you submit to the project, including through a pull request.
+
+2. Limited permission to use
+
+Subject to this license, you may:
+
+(a) download, install, and run unmodified Official Releases for your own personal, non-commercial use;
+
+(b) build and run the unmodified source code for your own personal, non-commercial use;
+
+(c) make a reasonable number of backup copies of Official Releases for your own personal use, provided all copyright and license notices are kept.
+
+You may not share, publish, host, distribute, or otherwise make the Software or any build of it available to anyone else, whether for free or for payment. If someone else wants to use Stillliving, direct them to the official repository or release page.
+
+3. No modification
+
+You may not modify, adapt, translate, or create derivative works of the Software, except as part of a Contribution submitted to this repository through a pull request. Private or personal modifications outside the contribution process are not permitted.
+
+4. Contributions
+
+You may fork the repository and create branches and pull requests solely to submit Contributions to the project. Forks must not be used to distribute, publish, host, or promote the Software or any modified version.
+
+By submitting a Contribution, you:
+
+(a) represent that you have the right to grant the rights below;
+
+(b) grant Khurram-Devs a perpetual, irrevocable, worldwide, royalty-free, sublicensable, and transferable license to use, reproduce, modify, adapt, publish, distribute, and relicense the Contribution in any form;
+
+(c) agree that the Contribution becomes part of the project and may be used under this license or another license chosen by Khurram-Devs.
+
+Contributions are accepted, rejected, or modified at the sole discretion of Khurram-Devs. Submitting a Contribution does not grant you any rights in the project beyond this license.
+
+5. Prohibited uses
+
+Without prior written permission from Khurram-Devs, you may not:
+
+(a) copy, reproduce, distribute, publish, sublicense, sell, rent, lease, or otherwise make the Software available to any third party;
+
+(b) modify the Software except through a Contribution;
+
+(c) rebrand, rename, or remove or alter any copyright, license, or attribution notice;
+
+(d) use the Software or any derivative in a commercial product or service, or for any commercial purpose;
+
+(e) host the Software as a public or shared web application, or deploy it for use by anyone other than yourself;
+
+(f) use the Brand Assets except to refer factually to the official Stillliving project or link to the official repository or releases;
+
+(g) claim endorsement by or affiliation with Khurram-Devs without permission.
+
+6. Ownership
+
+Khurram-Devs retains all rights, title, and interest in the Software and Brand Assets, including all intellectual property rights. This license grants only the limited rights expressly stated. No trademark, service mark, or other brand rights are granted.
+
+7. Third-party components
+
+Third-party dependencies and assets remain under their own licenses. The bundled Fraunces and Instrument Sans typefaces are licensed under the SIL Open Font License; their license files are in assets/fonts/.
+
+8. Termination
+
+This license terminates automatically if you breach any term. On termination, you must stop using the Software and delete all copies. Sections 3 through 11 survive termination.
+
+9. No warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+10. Limitation of liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, KHURRAM-DEVS SHALL NOT BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THIS LICENSE.
+
+11. General
+
+If any provision is found unenforceable, the remaining provisions remain in effect. Failure to enforce a provision is not a waiver. This license is the entire agreement regarding the Software and supersedes any prior understanding on that subject. You may not assign this license. Khurram-Devs may assign it.
