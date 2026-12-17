@@ -185,6 +185,7 @@ Each feature applies its own `PageContainer` max width (Today 1120, Settings 860
 - `test/life_math_test.dart`: pure date arithmetic.
 - `test/backup_codec_test.dart`: encode/parse/validate/merge round trips.
 - `test/app_widget_test.dart`: onboarding, Today, Remembered card, and Settings horizon smoke tests with an in-memory repository.
+- `test/life_grid_test.dart`: day viewport fit, week scroll, and 13-month coverage.
 - `test/today_moments_test.dart`: nearest and stable random selection of remembered marks and milestones.
 - `test/support/fakes.dart`: no-op reminder and widget services.
 

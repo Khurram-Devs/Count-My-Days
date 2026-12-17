@@ -116,6 +116,4 @@ List<DateTime> weekDays(DateTime date, {required bool mondayFirst}) {
   );
 }
 
-String monthName(int month) => _monthNames[month - 1];
-
 String monthNameShort(int month) => _monthNames[month - 1].substring(0, 3);

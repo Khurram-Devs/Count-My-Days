@@ -322,18 +322,6 @@ class AppDataController extends Notifier<AppSnapshot> {
     }
   }
 
-  /// Reschedules the daily prompt, surfacing scheduling errors to Settings.
-  Future<void> rescheduleReminder() async {
-    final Settings settings = state.settings;
-    final ReminderService service = ref.read(reminderServiceProvider);
-    if (!settings.reminderEnabled ||
-        !service.supportsScheduledNotifications ||
-        !service.isReady) {
-      return;
-    }
-    await service.scheduleDaily(settings.reminderMinutes);
-  }
-
   /// Called when the app resumes: keep the widget and notification schedule
   /// honest without blocking the UI.
   Future<void> syncForResume() async {
