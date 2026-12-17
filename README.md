@@ -19,6 +19,8 @@ Stillliving is a quiet, local-first memento mori: a life calendar that leads wit
 - [Reminders](#reminders)
 - [Android home widget](#android-home-widget)
 - [Builds and CI](#builds-and-ci)
+- [Releasing](#releasing)
+- [Installing release assets](#installing-release-assets)
 - [Testing](#testing)
 - [Brand assets](#brand-assets)
 - [Project structure](#project-structure)
