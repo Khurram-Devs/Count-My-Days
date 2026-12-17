@@ -556,6 +556,7 @@ The application ID is **provisional** and should be changed once, before any sto
 ## Contributing
 
 - Work on a feature branch, never directly on `main`.
+- By opening a pull request, you agree to the contribution terms in [LICENSE](LICENSE). Only submit work you have the right to contribute.
 - Run `dart format lib test`, `flutter analyze --fatal-infos`, and `flutter test` before opening a pull request.
 - Keep the layering rules: `core` must not import `features`; widgets must not write Sembast records; mutations belong in `AppDataController`.
 - Keep calendar days as UTC midnight; do not do date arithmetic with local `DateTime` or raw durations across months.
@@ -573,4 +574,8 @@ The application ID is **provisional** and should be changed once, before any sto
 
 ## License
 
-No open-source license file has been added to this repository yet. The source is publicly visible, but that does not grant reuse rights until a license is added. Bundled typefaces remain under the SIL Open Font License; their licence files live in `assets/fonts/`.
+Stillliving is source-available, not open source. The [Stillliving Source-Available License 1.0](LICENSE) allows you to install and run the official app for personal, non-commercial use. It does not allow redistribution, rebranding, resale, public hosting, or private modification.
+
+Contributions are welcome through pull requests. Submitting a pull request grants Khurram-Devs the contribution rights described in the license.
+
+Bundled typefaces remain under the SIL Open Font License; their licence files live in `assets/fonts/`.
