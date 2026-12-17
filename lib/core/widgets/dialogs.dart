@@ -39,32 +39,6 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
-Future<void> showNoticeDialog(
-  BuildContext context, {
-  required String title,
-  required String message,
-  String closeLabel = 'Close',
-}) {
-  return showDialog<void>(
-    context: context,
-    builder: (BuildContext dialogContext) {
-      return AlertDialog(
-        title: Text(title),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Text(message),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(closeLabel),
-          ),
-        ],
-      );
-    },
-  );
-}
-
 void showStillSnack(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

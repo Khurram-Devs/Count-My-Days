@@ -46,7 +46,7 @@ Future<BootstrapResult> bootstrap() async {
 
   final HomeWidgetService homeWidget = createHomeWidgetService();
 
-  String appVersion = '2.0.0';
+  String appVersion = '2.0.1+2';
   try {
     final PackageInfo info = await PackageInfo.fromPlatform();
     appVersion = '${info.version}+${info.buildNumber}';

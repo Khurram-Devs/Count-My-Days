@@ -29,8 +29,6 @@ String weekdayInitial(int weekday) {
   return letters[weekday - 1];
 }
 
-String weekdayShort(DateTime date) => DateFormat('EEE').format(date);
-
 String percentLabel(double value) => '${value.toStringAsFixed(0)}%';
 
 String ageLabel(int years, int months, int days) {
